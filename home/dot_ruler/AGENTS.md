@@ -37,6 +37,8 @@
 
 - Write new documents in Korean and preserve the original language of existing documents. If the project specifies a writing language, give that rule priority.
 - Follow the clarity principles of ASD-STE100 when writing or editing documentation.
+- Use concise bullet points for Korean documentation unless clarity or the required document format calls for prose.
+- Put each sentence on its own source line; do not wrap a sentence at a fixed character count such as 100 or 120.
 - Keep identifiers, commands, API names, and error messages quoted in documentation in their original form. Add any necessary explanations separately.
 - Write documentation and comments so readers unfamiliar with the current conversation can understand them. Explain current behavior and usage conditions, and include the reasons and constraints when needed.
 
