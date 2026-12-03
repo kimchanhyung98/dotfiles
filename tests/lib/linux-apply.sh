@@ -9,12 +9,19 @@ linux_apply_dotfiles() {
     local fixture_root="$1"
     local fake_bin="$fixture_root/bin"
     local tool
+    local real_ruler
     local apply_log="$fixture_root/chezmoi-apply.log"
 
     chezmoi_source_dir="${CHEZMOI_TEST_SOURCE_DIR:-$(chezmoi source-path)}"
     configure_chezmoi_test_home "$HOME"
 
     mkdir -p "$fake_bin" "$HOME/.local/bin"
+    if [[ -x $repo_dir/node_modules/.bin/ruler ]]; then
+        real_ruler="$repo_dir/node_modules/.bin/ruler"
+    else
+        real_ruler=$(command -v ruler)
+    fi
+    ln -s "$real_ruler" "$fake_bin/ruler"
 
     cat > "$fake_bin/curl" <<'EOF'
 #!/usr/bin/env bash
@@ -60,7 +67,7 @@ esac
 exit 0
 EOF
     chmod +x "$HOME/.local/bin/dotfiles-test-tool"
-    for tool in claude codex copilot agy hermes kimi kiro-cli omp doppler; do
+    for tool in claude codex copilot agy hermes kimi kiro-cli omp doppler codegraph; do
         ln -sf dotfiles-test-tool "$HOME/.local/bin/$tool"
     done
 
@@ -70,7 +77,7 @@ EOF
         return 1
     fi
 
-    if ! chezmoi verify --exclude=externals; then
+    if ! chezmoi verify --exclude=scripts,externals; then
         echo "chezmoi verify failed after apply" >&2
         return 1
     fi

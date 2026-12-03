@@ -12,6 +12,8 @@ RUN apt-get update -qq && \
         jq \
         locales \
         make \
+        nodejs \
+        npm \
         openssh-client \
         shellcheck \
         sudo \
@@ -36,6 +38,8 @@ RUN curl -fsLS https://get.chezmoi.io -o /tmp/install-chezmoi.sh && \
     sh /tmp/install-chezmoi.sh -b "$HOME/.local/bin" && \
     rm -f /tmp/install-chezmoi.sh
 ENV PATH="/home/testuser/.local/bin:${PATH}"
+
+RUN npm install --global --prefix "$HOME/.local" @intellectronica/ruler@0.3.46
 
 RUN mkdir -p "$HOME/.config/chezmoi" && \
     printf '%s\n' \
