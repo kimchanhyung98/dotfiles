@@ -85,6 +85,28 @@ grep -Fxq 'personal skill' "$project/.agents/skills/personal/SKILL.md"
 test "$(grep -c ' venv ' "$HOME/setup.log")" -eq 1
 test "$(grep -c ' pip install ' "$HOME/setup.log")" -eq 2
 
+# 외부 스킬 내부에 추적 중인 파일이 있어도 같은 폴더의 외부 파일을 갱신합니다.
+printf 'tracked customization\n' > "$project/.ruler/skills/pstack/support/local.sh"
+git -C "$project" add -f .ruler/skills/pstack/support/local.sh
+run_sync
+for tool in .ruler .claude .agents .kiro; do
+    grep -Fxq 'tracked customization' "$project/$tool/skills/pstack/support/local.sh"
+    cmp "$remote/pstack/support/run.sh" "$project/$tool/skills/pstack/support/run.sh"
+    test -x "$project/$tool/skills/pstack/support/run.sh"
+done
+
+# 같은 id의 URL을 바꾸면 기존 캐시도 새 원격에서 갱신합니다.
+git clone --quiet "$remote" "$test_root/fork"
+remote="$test_root/fork"
+printf 'fork update\n' > "$remote/pstack/fork.md"
+git -C "$remote" add .
+git -C "$remote" commit --quiet -m 'Fork skills fixture'
+SKILLS_URL="file://$remote" yq -i '.[0].url = strenv(SKILLS_URL)' "$project/.ruler/scripts/skills.yaml"
+run_sync
+for tool in .ruler .claude .agents .kiro; do
+    grep -Fxq 'fork update' "$project/$tool/skills/pstack/fork.md"
+done
+
 # 준비 명령이 실패하면 다음 명령과 새 스킬 배포가 중단됩니다.
 printf 'pending update\n' > "$remote/pstack/pending.md"
 git -C "$remote" add .

@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
 set -euo pipefail
-shopt -s dotglob
 
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(cd "$scripts/../.." && pwd -P)
@@ -19,19 +18,23 @@ while IFS= read -r source; do
         git clone --depth 1 --branch "$branch" "$url" "$clone"
     else
         # 상위 저장소를 탐색하지 않도록 Git 경로 지정
+        git -C "$clone" --git-dir=.git remote set-url origin "$url"
         git -C "$clone" --git-dir=.git pull --ff-only origin "$branch"
     fi
 
     entries=$(yq -r '.skills[] | [.name, .path] | @tsv' <<< "$source")
     while IFS=$'\t' read -r name source_path; do
         # Git에서 제외한 다운로드 파일만 정리, 직접 작성한 파일 보존
+        test -d "$clone/$source_path"
         git -C "$repo" clean -fdX -- ".ruler/skills/${name:?}"
         mkdir -p "$destination/$name"
-        for entry in "$clone/$source_path"/*; do
-            if git -C "$repo" check-ignore -q -- ".ruler/skills/$name/${entry##*/}"; then
-                cp -Rp "$entry" "$destination/$name/"
+        while IFS= read -r -d '' entry; do
+            relative="${entry#"$clone/$source_path/"}"
+            if git -C "$repo" check-ignore -q -- ".ruler/skills/$name/$relative"; then
+                mkdir -p "$(dirname "$destination/$name/$relative")"
+                cp -Rp "$entry" "$destination/$name/$relative"
             fi
-        done
+        done < <(find "$clone/$source_path" \( -type f -o -type l \) -print0)
     done <<< "$entries"
 
     setup=$(yq -r '.setup // ""' <<< "$source")
