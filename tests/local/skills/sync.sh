@@ -37,6 +37,17 @@ run_sync() {
     }
 }
 
+# 구 공용 경로를 정리한 뒤 현재 원본을 적용합니다.
+mkdir -p "$test_home/.skills/old"
+printf 'old skill\n' > "$test_home/.skills/old/SKILL.md"
+printf 'legacy instructions\n' > "$test_home/AGENTS.md"
+for tool in .claude .agents .kiro; do
+    mkdir -p "$test_home/$tool"
+    ln -s ../.skills "$test_home/$tool/skills"
+done
+HOME="$test_home" bash "$repo_dir/home/.chezmoiscripts/run_once_before_00-ruler-migrate.sh.tmpl"
+test ! -e "$test_home/.skills"
+
 # 조회·파일 배포에서는 원격 저장소를 읽지 않습니다.
 mv "$remote" "$test_root/disconnected"
 run_chezmoi "$test_home" cat "$test_home/.ruler/AGENTS.md" > "$test_root/agents"
@@ -50,6 +61,7 @@ printf 'native\n' > "$test_home/.agents/skills/native/SKILL.md"
 run_chezmoi "$test_home" execute-template < "$repo_dir/home/.chezmoiscripts/run_after_06-skills.sh.tmpl" > "$test_root/hook.sh"
 HOME="$test_home" bash "$test_root/hook.sh" > "$test_root/hook.log" 2>&1 || { cat "$test_root/hook.log"; exit 1; }
 test "$(readlink "$test_home/.skills")" = .ruler/skills
+test ! -e "$test_home/.ruler/skills/old"
 test ! -e "$test_home/.ruler/skills/pstack/SKILL.md"
 for tool in .claude .agents .kiro; do
     test -d "$test_home/$tool/skills"
@@ -77,6 +89,19 @@ test "$(grep -c ' venv ' "$test_home/setup.log")" -eq 1
 test "$(grep -c ' pip install ' "$test_home/setup.log")" -eq 2
 grep -Fxq native "$test_home/.agents/skills/native/SKILL.md"
 
+# 같은 id의 URL을 바꾸면 기존 캐시도 새 원격에서 갱신합니다.
+cp "$test_home/.ruler/scripts/skills.yaml" "$test_root/original-skills.yaml"
+git clone --quiet "$remote" "$test_root/fork"
+remote="$test_root/fork"
+printf 'fork update\n' > "$remote/pstack/fork.md"
+git -C "$remote" add .
+git -C "$remote" commit --quiet -m 'Fork skills fixture'
+SKILLS_URL="file://$remote" yq -i '.[0].url = strenv(SKILLS_URL)' "$test_home/.ruler/scripts/skills.yaml"
+run_sync
+for tool in .ruler .claude .agents .kiro; do
+    grep -Fxq 'fork update' "$test_home/$tool/skills/pstack/fork.md"
+done
+
 # setup 실패가 이후 명령과 Ruler 배포를 막는지 확인합니다.
 manifest="$test_home/.ruler/scripts/skills.yaml"
 cp "$manifest" "$test_root/skills.yaml"
@@ -98,4 +123,5 @@ if run_sync > "$test_root/expected-failure.log" 2>&1; then
 fi
 diff -r "$test_root/before" "$test_home/.agents/skills"
 mv "$test_root/disconnected" "$remote"
+cp "$test_root/original-skills.yaml" "$manifest"
 run_chezmoi "$test_home" verify --exclude=scripts --refresh-externals=never

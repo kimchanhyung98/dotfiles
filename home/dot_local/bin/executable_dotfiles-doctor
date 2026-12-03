@@ -173,11 +173,11 @@ check_optional "Claude remember plugin config" "[ -f \"$CLAUDE_SETTINGS\" ] && g
 
 # Skill Directories (Ruler 원본과 도구별 복사본)
 section "Skill Directories"
-check_path "Ruler skills source" "$HOME/.ruler/skills"
+check "Ruler skills source" '[ -d "$HOME/.ruler/skills" ]'
 check_symlink "Shared skills -> ~/.ruler/skills" "$HOME/.skills" ".ruler/skills"
-check_path "Claude skills" "$HOME/.claude/skills"
-check_path "Codex skills" "$HOME/.agents/skills"
-check_path "Kiro skills" "$HOME/.kiro/skills"
+check "Claude skills" '[ -d "$HOME/.claude/skills" ]'
+check "Codex skills" '[ -d "$HOME/.agents/skills" ]'
+check "Kiro skills" '[ -d "$HOME/.kiro/skills" ]'
 
 # Agent Instructions
 section "Agent Instructions"

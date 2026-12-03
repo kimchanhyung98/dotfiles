@@ -18,6 +18,7 @@ while IFS= read -r source; do
     if [[ ! -d $clone ]]; then
         git clone --depth 1 --branch "$branch" "$url" "$clone"
     else
+        git -C "$clone" --git-dir=.git remote set-url origin "$url"
         git -C "$clone" --git-dir=.git pull --ff-only origin "$branch"
     fi
 
