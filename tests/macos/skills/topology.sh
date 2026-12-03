@@ -15,6 +15,11 @@ for target in \
     .kimi-code/config.toml \
     .omp/agent/config.yml \
     .kiro/agents/yolo.json \
-    .kiro/settings/cli.json; do
+    .kiro/settings/cli.json \
+    .ruler/ruler.toml \
+    .local/bin/skills-sync; do
     grep -Fxq "$target" <<<"$managed"
 done
+
+test -L "$test_home/.skills"
+test "$(readlink "$test_home/.skills")" = .ruler/skills

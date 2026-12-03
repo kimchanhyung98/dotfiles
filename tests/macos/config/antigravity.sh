@@ -36,6 +36,7 @@ run_chezmoi "$test_home" apply "$test_home/.gemini/antigravity-cli/settings.json
 managed="$(run_chezmoi "$test_home" managed --include=all)"
 grep -Fxq ".gemini/antigravity-cli/settings.json" <<<"$managed"
 grep -Fxq ".gemini/config/mcp_config.json" <<<"$managed"
+grep -Fxq ".gemini/config/skills.json" <<<"$managed"
 # dangerous alias 대신 persistent 설정을 사용하므로 agy alias가 등록되지 않아야 함
 ! grep -Fq "alias agy=" "$repo_dir/home/dot_config/zsh/70-aliases.zsh"
 
@@ -51,6 +52,13 @@ jq -e '
       and has("playwright")
       and has("sequential-thinking")
 ' "$mcp_rendered" >/dev/null
+
+# 전역 skills 설정 검증
+skills_rendered="$test_home/skills.json"
+run_chezmoi "$test_home" execute-template \
+    < "$repo_dir/home/dot_gemini/config/skills.json.tmpl" > "$skills_rendered"
+jq empty "$skills_rendered"
+jq -e '.entries[0].path == "~/.skills"' "$skills_rendered" >/dev/null
 
 # agy CLI 가 설치되어 있으면 mcp list 파싱 검증
 if command -v agy >/dev/null 2>&1; then

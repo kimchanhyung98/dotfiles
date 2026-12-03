@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+
+mkdir -p "$HOME/.ruler"
+
+# 기존 공용 스킬은 삭제하지 않고 Ruler 원본으로 옮깁니다.
+if [[ -d $HOME/.skills && ! -L $HOME/.skills ]]; then
+    if [[ -e $HOME/.ruler/skills || -L $HOME/.ruler/skills ]]; then
+        echo '기존 ~/.skills와 ~/.ruler/skills가 모두 있습니다. 스킬 원본을 먼저 정리하세요.' >&2
+        exit 1
+    fi
+    mv "$HOME/.skills" "$HOME/.ruler/skills"
+fi
+
+# Ruler가 파일을 복사할 경로에서 기존 공용 링크만 제거합니다.
+for tool in .claude .agents .kiro; do
+    target="$HOME/$tool/skills"
+    if [[ -L $target ]]; then
+        if [[ $(readlink "$target") != ../.skills ]]; then
+            echo "기존 스킬 링크의 대상을 확인하세요: $target" >&2
+            exit 1
+        fi
+        rm "$target"
+    fi
+done

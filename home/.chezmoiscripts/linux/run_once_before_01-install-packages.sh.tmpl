@@ -54,6 +54,7 @@ packages=(
     nodejs
     npm
     openssh-client
+    python3-venv
     unzip
     vim
     zoxide
@@ -96,8 +97,37 @@ if command -v batcat &>/dev/null && ! command -v bat &>/dev/null; then
     echo "[install-packages][bat] created symlink: bat -> batcat"
 fi
 
-# Doppler CLI (native 환경에서 project bootstrap 후 local config 동기화에 필요)
+# 스킬 동기화의 YAML 파서와 Python 환경 도구
 export PATH="$HOME/.local/bin:$PATH"
+mkdir -p "$HOME/.local/bin"
+if ! command -v yq > /dev/null || ! yq --version | grep -Fq 'mikefarah/yq'; then
+    case "$(uname -m)" in
+        x86_64) yq_arch=amd64 ;;
+        aarch64 | arm64) yq_arch=arm64 ;;
+        *) echo '[install-packages][error] unsupported yq architecture' >&2; exit 1 ;;
+    esac
+    download=$(mktemp)
+    if ! curl -fsSL "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_$yq_arch" -o "$download"; then
+        rm -f "$download"
+        exit 1
+    fi
+    chmod +x "$download"
+    mv "$download" "$HOME/.local/bin/yq"
+fi
+if ! command -v uv > /dev/null; then
+    installer=$(mktemp)
+    if ! curl -fsSL https://astral.sh/uv/install.sh -o "$installer"; then
+        rm -f "$installer"
+        exit 1
+    fi
+    if ! UV_UNMANAGED_INSTALL="$HOME/.local/bin" sh "$installer"; then
+        rm -f "$installer"
+        exit 1
+    fi
+    rm -f "$installer"
+fi
+
+# Doppler CLI (native 환경에서 project bootstrap 후 local config 동기화에 필요)
 if ! command -v doppler &>/dev/null; then
     echo "[install-packages][doppler] installing"
     mkdir -p "$HOME/.local/bin"

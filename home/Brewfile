@@ -17,6 +17,7 @@ brew "terminal-notifier"  # macOS 터미널 알림
 brew "tree"               # 디렉토리 트리 출력
 brew "vim"                # 텍스트 에디터
 brew "wget"               # 파일 다운로드
+brew "yq"                 # YAML 처리 (mikefarah/yq)
 brew "zsh"                # Zsh 셸
 
 # 개발 CLI 도구

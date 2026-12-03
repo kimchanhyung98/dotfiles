@@ -16,12 +16,27 @@ linux_apply_dotfiles() {
     configure_chezmoi_test_home "$HOME"
 
     mkdir -p "$fake_bin" "$HOME/.local/bin"
+    # shellcheck source=tests/fixtures/skills-remote.sh
+    source "$tests_root/fixtures/skills-remote.sh"
+    configure_skills_remotes "$fixture_root/skills-repo" "$chezmoi_source_dir/dot_ruler/scripts/skills.yaml"
     if [[ -x $repo_dir/node_modules/.bin/ruler ]]; then
         real_ruler="$repo_dir/node_modules/.bin/ruler"
     else
         real_ruler=$(command -v ruler)
     fi
     ln -s "$real_ruler" "$fake_bin/ruler"
+
+    # 환경 준비 명령은 격리 테스트에서 기록하고 설치 네트워크는 사용하지 않습니다.
+    cat > "$HOME/.local/bin/uv" <<'EOF_UV'
+#!/bin/bash
+set -euo pipefail
+if [[ ${1:-} == venv ]]; then
+    mkdir -p "$2/bin"
+    printf '#!/bin/sh\nexit 0\n' > "$2/bin/python"
+    chmod +x "$2/bin/python"
+fi
+EOF_UV
+    chmod +x "$HOME/.local/bin/uv"
 
     cat > "$fake_bin/curl" <<'EOF'
 #!/usr/bin/env bash
