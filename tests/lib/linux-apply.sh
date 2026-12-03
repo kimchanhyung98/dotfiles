@@ -8,43 +8,13 @@ source "$(dirname "${BASH_SOURCE[0]}")/chezmoi-test.sh"
 linux_apply_dotfiles() {
     local fixture_root="$1"
     local fake_bin="$fixture_root/bin"
-    local skills_repo="$fixture_root/skills-repo"
-    local skill_root
     local tool
     local apply_log="$fixture_root/chezmoi-apply.log"
 
     chezmoi_source_dir="${CHEZMOI_TEST_SOURCE_DIR:-$(chezmoi source-path)}"
     configure_chezmoi_test_home "$HOME"
 
-    mkdir -p "$fake_bin" "$skills_repo" "$HOME/.local/bin"
-
-    git init --quiet "$skills_repo"
-    git -C "$skills_repo" checkout --quiet -b main
-    for skill_root in \
-        skills/engineering/codebase-design \
-        skills/engineering/diagnosing-bugs \
-        skills/engineering/domain-modeling \
-        skills/engineering/grill-with-docs \
-        skills/engineering/improve-codebase-architecture \
-        skills/engineering/prototype \
-        skills/engineering/setup-matt-pocock-skills \
-        skills/engineering/tdd \
-        skills/engineering/to-issues \
-        skills/engineering/to-prd \
-        skills/engineering/triage \
-        skills/productivity/grill-me \
-        skills/productivity/grilling \
-        skills/productivity/handoff \
-        skills/productivity/writing-great-skills; do
-        mkdir -p "$skills_repo/$skill_root"
-        printf '# fixture\n' > "$skills_repo/$skill_root/SKILL.md"
-    done
-    git -C "$skills_repo" add .
-    git -C "$skills_repo" \
-        -c user.name='dotfiles tests' \
-        -c user.email='dotfiles-tests@example.invalid' \
-        commit --quiet -m fixtures
-    git -C "$skills_repo" tag v1.0.1
+    mkdir -p "$fake_bin" "$HOME/.local/bin"
 
     cat > "$fake_bin/curl" <<'EOF'
 #!/usr/bin/env bash
@@ -95,7 +65,6 @@ EOF
     done
 
     if ! PATH="$fake_bin:$HOME/.local/bin:$PATH" \
-        MATTPOCOCK_SKILLS_REPO_URL="file://$skills_repo" \
             chezmoi apply --exclude=externals --force --verbose >"$apply_log" 2>&1; then
         tail -100 "$apply_log" >&2
         return 1

@@ -76,19 +76,6 @@ check_path() {
     fi
 }
 
-check_symlink() {
-    local label="$1"
-    local path="$2"
-    local expected_target="$3"
-    if [ -L "$path" ] && [ "$(readlink "$path")" = "$expected_target" ] && [ -e "$path" ]; then
-        echo -e "  ${GREEN}✓${NC} $label"
-        pass=$((pass + 1))
-    else
-        echo -e "  ${RED}✗${NC} $label — $path -> $expected_target"
-        fail=$((fail + 1))
-    fi
-}
-
 section() {
     echo -e "\n${BLUE}[$1]${NC}"
 }
@@ -170,13 +157,6 @@ CLAUDE_SETTINGS="$HOME/.claude/settings.json"
 check_optional "Claude enabledPlugins config" "[ -f \"$CLAUDE_SETTINGS\" ] && grep -q '\"enabledPlugins\"' \"$CLAUDE_SETTINGS\""
 check_optional "Claude Codex plugin config" "[ -f \"$CLAUDE_SETTINGS\" ] && grep -q '\"codex@openai-codex\": true' \"$CLAUDE_SETTINGS\" && grep -q '\"openai-codex\"' \"$CLAUDE_SETTINGS\""
 check_optional "Claude remember plugin config" "[ -f \"$CLAUDE_SETTINGS\" ] && grep -q '\"remember@claude-plugins-official\": true' \"$CLAUDE_SETTINGS\""
-
-# Skill Directories (단일 출처 ~/.skills + 도구별 symlink)
-section "Skill Directories"
-check_path "Shared skills (~/.skills)" "$HOME/.skills"
-check_symlink "Claude skills -> ~/.skills" "$HOME/.claude/skills" "../.skills"
-check_symlink "Codex skills (~/.agents) -> ~/.skills" "$HOME/.agents/skills" "../.skills"
-check_symlink "Kiro skills -> ~/.skills" "$HOME/.kiro/skills" "../.skills"
 
 # Dotfiles
 section "Dotfiles"

@@ -155,6 +155,3 @@ assert_allowed 'plain curl'        'curl -fsSL https://example.com/data.json -o 
 for glob in '**/node_modules/**' '**/vendor/**' '**/.venv/**' '**/__pycache__/**' '**/.git/**'; do
     jq -e --arg g "$glob" '.toolsSettings.write.deniedPaths | index($g) != null' "$agent" >/dev/null
 done
-
-# 스킬 공유 링크 검사
-[ "$(cat "$repo_dir/home/dot_kiro/symlink_skills")" = "../.skills" ]
