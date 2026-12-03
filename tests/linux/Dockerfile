@@ -12,7 +12,10 @@ RUN apt-get update -qq && \
         jq \
         locales \
         make \
+        nodejs \
+        npm \
         openssh-client \
+        python3-venv \
         shellcheck \
         sudo \
         unzip \
@@ -36,6 +39,14 @@ RUN curl -fsLS https://get.chezmoi.io -o /tmp/install-chezmoi.sh && \
     sh /tmp/install-chezmoi.sh -b "$HOME/.local/bin" && \
     rm -f /tmp/install-chezmoi.sh
 ENV PATH="/home/testuser/.local/bin:${PATH}"
+
+RUN case "$(uname -m)" in x86_64) yq_arch=amd64 ;; aarch64) yq_arch=arm64 ;; esac && \
+    curl -fsSL "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_$yq_arch" -o "$HOME/.local/bin/yq" && \
+    chmod +x "$HOME/.local/bin/yq" && \
+    curl -fsSL https://astral.sh/uv/install.sh -o /tmp/install-uv.sh && \
+    UV_UNMANAGED_INSTALL="$HOME/.local/bin" sh /tmp/install-uv.sh && \
+    rm /tmp/install-uv.sh && \
+    npm install --global --prefix "$HOME/.local" @intellectronica/ruler@0.3.46
 
 RUN mkdir -p "$HOME/.config/chezmoi" && \
     printf '%s\n' \

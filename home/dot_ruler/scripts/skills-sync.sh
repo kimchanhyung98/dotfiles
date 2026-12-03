@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+destination="$HOME/.ruler/skills"
+upstream="${XDG_CACHE_HOME:-$HOME/.cache}/ruler/upstream"
+export PATH="$HOME/.local/bin:$PATH"
+
+mkdir -p "$upstream" "$destination"
+sources=$(yq -o=json -I=0 '.[]' "$scripts/skills.yaml")
+while IFS= read -r source; do
+    id=$(yq -er '.id' <<< "$source")
+    url=$(yq -er '.url' <<< "$source")
+    branch=$(yq -er '.branch' <<< "$source")
+    clone="$upstream/$id"
+
+    # 최초 실행은 복제, 재실행은 갱신
+    if [[ ! -d $clone ]]; then
+        git clone --depth 1 --branch "$branch" "$url" "$clone"
+    else
+        git -C "$clone" --git-dir=.git remote set-url origin "$url"
+        git -C "$clone" --git-dir=.git pull --ff-only origin "$branch"
+    fi
+
+    entries=$(yq -r '.skills[] | [.name, .path] | @tsv' <<< "$source")
+    while IFS=$'\t' read -r name source_path; do
+        # 목록의 외부 스킬만 교체하고 나머지 사용자 스킬은 보존합니다.
+        test -d "$clone/$source_path"
+        rm -rf "${destination:?}/${name:?}"
+        mkdir -p "$destination/$name"
+        cp -Rp "$clone/$source_path/." "$destination/$name/"
+    done <<< "$entries"
+
+    setup=$(yq -r '.setup // ""' <<< "$source")
+    if [[ -n $setup ]]; then
+        (cd "$HOME" && bash -euo pipefail -c "$setup")
+    fi
+done <<< "$sources"
+
+ruler apply --local-only --project-root "$HOME"

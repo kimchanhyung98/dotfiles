@@ -1,0 +1,95 @@
+# 스킬 배포
+
+재사용할 작업 절차와 필요한 참고 자료·실행 파일을 함께 배포한다.
+외부 원본을 가져오는 단계와 에이전트별 출력 경로에 복사하는 단계를 분리한다.
+
+## 원본 목록
+
+현재 프로젝트와 홈의 YAML 목록은 같은 원본을 사용한다.
+
+| 묶음 | 원본 | 가져오는 경로 | 설치 이름 |
+|---|---|---|---|
+| Pstack | `cursor/plugins`, `main` | `pstack` 전체 | `pstack` |
+| OKF | `open-knowledge-format/open-knowledge-format`, `main` | `skills/okf-generate` | `okf-generate` |
+| OKF | 같은 저장소 | `skills/okf-consume` | `okf-consume` |
+
+Pstack에는 임의의 루트 `SKILL.md`를 추가하지 않는다.
+OKF의 준비 명령은 `.ruler/.venv`가 없으면 생성하고 PyYAML을 설치한다.
+기존 Matt Pocock 묶음과 `i-have-adhd`는 현재 설치 목록·배포 원본에 포함하지 않는다.
+기존 머신에 남은 사용자 원본을 일괄 삭제하는 동작은 별개이며 이 동기화가 수행하지 않는다.
+
+## 홈과 프로젝트의 분리
+
+| 항목 | 프로젝트 | 홈 |
+|---|---|---|
+| 목록 원본 | `.ruler/scripts/skills.yaml` | `home/dot_ruler/scripts/skills.yaml` |
+| 실행 시 목록 | 프로젝트 원본 그대로 | `~/.ruler/scripts/skills.yaml` |
+| 원격 캐시 | `.temp/upstream/<id>` | `${XDG_CACHE_HOME:-$HOME/.cache}/ruler/upstream/<id>` |
+| 스킬 원본 | `.ruler/skills` | `~/.ruler/skills` |
+| 준비 명령의 작업 디렉터리 | 프로젝트 루트 | 사용자 홈 |
+| 가상환경 | 프로젝트 `.ruler/.venv` | `~/.ruler/.venv` |
+
+YAML에는 `id`, `url`, `branch`, `skills`를 선언한다.
+각 스킬의 `path`는 원격 저장소 안의 경로이고 `name`은 배포 원본에 사용할 디렉터리 이름이다.
+선택 항목인 `setup`은 Bash 명령이며 동기화할 때마다 실행한다.
+이 목록과 준비 명령은 신뢰하는 저장소 설정으로 관리한다.
+
+## 동기화와 배포
+
+첫 실행은 얕은 Git 복제, 이후 실행은 지정 ref에 대한 `pull --ff-only`를 수행한다.
+현재 목록은 `main`을 사용하므로 실행할 때 원격 변경을 받는다.
+필요한 원본을 복사하고 준비 명령을 마친 뒤 Ruler를 실행한다.
+준비 명령이 실패하면 Ruler 단계로 진행하지 않는다.
+
+| 명령·진입점 | 동작 |
+|---|---|
+| `bash .ruler/scripts/skills-sync.sh` | 프로젝트 외부 원본 갱신·환경 준비·배포 |
+| `make init` | 프로젝트 의존성을 준비한 뒤 같은 동기화 실행 |
+| `~/.local/bin/skills-sync` | 설치된 홈 목록으로 원본 갱신·환경 준비·배포 |
+| `chezmoi apply` | 홈 원본 배포 후 Ruler 설치 확인과 홈 동기화 실행 |
+| `npm ci`·Ruler 적용 명령 | 로컬에 준비된 원본만 생성·복사. 외부 원본 갱신 없음 |
+
+별도 `--update` 옵션은 없다.
+동기화에 Git·Bash·mikefarah/yq와 Ruler가 필요하고, 현재 OKF 준비에는 uv가 필요하다.
+
+Ruler가 만드는 스킬 출력은 다음 세 실제 디렉터리다.
+
+| 대상 | 프로젝트 출력 | 홈 출력 |
+|---|---|---|
+| Claude | `.claude/skills` | `~/.claude/skills` |
+| Codex 공용 경로 | `.agents/skills` | `~/.agents/skills` |
+| Kiro | `.kiro/skills` | `~/.kiro/skills` |
+
+`~/.skills`는 `~/.ruler/skills`를 가리키는 호환 링크다.
+Antigravity 설정은 이 링크를 원본 경로로 지정한다.
+Copilot·Kimi·omp용 별도 복사본은 생성하지 않는다.
+도구별 출력 복사와 실제 도구의 스킬 탐색·실행은 구분한다.
+
+## 교체·보존·실패 조건
+
+프로젝트 동기화는 Git에서 제외한 다운로드 파일만 정리하고 추적 중인 직접 작성 파일을 보존한다.
+외부 묶음의 제외 규칙은 `.ruler/skills/.gitignore`에서 관리한다.
+홈 동기화는 YAML에 나열한 설치 이름의 디렉터리를 교체하고 목록 밖 사용자 원본은 보존한다.
+
+목록에서 항목을 빼는 것만으로 이미 남아 있는 원본 디렉터리를 자동 제거하지 않는다.
+원본에서 제거된 스킬은 이후 Ruler 적용의 관리 대상 정리 규칙을 따른다.
+Ruler 0.3.46에서 마지막 스킬 원본까지 없앤 경우에는 `--no-skills`로 기존 관리 출력을 정리해야 한다.
+프로젝트 명령은 `npm run ruler:apply -- --no-skills`다.
+비관리 출력과 같은 이름이 충돌하면 Ruler는 기존 비관리 스킬을 보존하고 해당 배포를 건너뛴다.
+
+원격 갱신·준비 명령 실패는 이후 배포를 중단한다.
+그전에 갱신한 캐시나 원본 전체를 자동 복구하는 트랜잭션은 없다.
+배포 결과가 유지됐더라도 원본까지 변경 전 상태라는 뜻은 아니다.
+
+- 배포 전 스크립트는 기존 `~/.skills`를 제거하며 그 안의 스킬을 이전하거나 백업하지 않는다.
+- Claude·Codex·Kiro의 `skills` 경로가 심볼릭 링크이면 링크만 제거하고 실제 디렉터리는 유지한다.
+- 이후 현재 YAML 목록으로 외부 스킬을 받고 Ruler로 배포한다.
+
+Ruler는 파일을 배포하며 스킬의 외부 서비스·모델·런타임을 대신 준비하지 않는다.
+필요한 별도 환경은 해당 스킬의 실행 조건을 따른다.
+
+## 구현 근거
+
+- [프로젝트 목록](../../.ruler/scripts/skills.yaml), [프로젝트 동기화](../../.ruler/scripts/skills-sync.sh)
+- [홈 목록](../../home/dot_ruler/scripts/skills.yaml), [홈 동기화](../../home/dot_ruler/scripts/skills-sync.sh)
+- [이전 검사](../../tests/local/skills/migrate.sh), [동기화 검사](../../tests/local/skills/sync.sh), [Ruler 출력 검사](../../tests/local/skills/ruler.sh)

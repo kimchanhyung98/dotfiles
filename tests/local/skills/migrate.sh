@@ -1,47 +1,42 @@
 #!/usr/bin/env bash
-
 set -euo pipefail
 
-repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-shared_script="$repo_dir/home/.chezmoiscripts/run_once_before_00-skills-ssot-migrate.sh.tmpl"
-kiro_script="$repo_dir/home/.chezmoiscripts/run_once_before_01-kiro-skills-ssot-migrate.sh.tmpl"
-test_home="$(mktemp -d)"
-trap 'rm -rf "$test_home"' EXIT
+repo_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
+migration="$repo_dir/home/.chezmoiscripts/run_once_before_00-ruler-migrate.sh.tmpl"
+test_root=$(mktemp -d)
+trap 'rm -rf "$test_root"' EXIT
+test_home="$test_root/home"
+mkdir -p "$test_home/.skills/old" "$test_home/.ruler/skills/current" "$test_home/other-skills"
+printf 'old skill\n' > "$test_home/.skills/old/SKILL.md"
+printf 'current skill\n' > "$test_home/.ruler/skills/current/SKILL.md"
+printf 'other skill\n' > "$test_home/other-skills/SKILL.md"
+printf 'legacy instructions\n' > "$test_home/AGENTS.md"
+printf 'current instructions\n' > "$test_home/.ruler/AGENTS.md"
+for tool in .claude .agents .kiro; do
+    mkdir -p "$test_home/$tool"
+    ln -s ../.skills "$test_home/$tool/skills"
+done
+ln -sfn ../other-skills "$test_home/.agents/skills"
+HOME="$test_home" bash "$migration"
+test ! -e "$test_home/.skills"
+test ! -L "$test_home/.skills"
+test ! -e "$test_home/.ruler/skills/old"
+grep -Fxq 'current skill' "$test_home/.ruler/skills/current/SKILL.md"
+grep -Fxq 'other skill' "$test_home/other-skills/SKILL.md"
+grep -Fxq 'legacy instructions' "$test_home/AGENTS.md"
+grep -Fxq 'current instructions' "$test_home/.ruler/AGENTS.md"
+for tool in .claude .agents .kiro; do
+    test ! -L "$test_home/$tool/skills"
+    mkdir -p "$test_home/$tool/skills/native"
+    printf 'native\n' > "$test_home/$tool/skills/native/SKILL.md"
+done
 
-mkdir -p \
-    "$test_home/.claude/skills/demo" \
-    "$test_home/.agents/skills/legacy" \
-    "$test_home/.kiro/skills/legacy" \
-    "$test_home/.codex/skills/old" \
-    "$test_home/.skills/current"
-printf 'demo\n' > "$test_home/.claude/skills/demo/SKILL.md"
-printf 'legacy\n' > "$test_home/.agents/skills/legacy/SKILL.md"
-printf 'kiro\n' > "$test_home/.kiro/skills/legacy/SKILL.md"
-printf 'old\n' > "$test_home/.codex/skills/old/SKILL.md"
-printf 'current\n' > "$test_home/.skills/current/SKILL.md"
-
-HOME="$test_home" bash "$shared_script"
-HOME="$test_home" bash "$kiro_script"
-
-test ! -e "$test_home/.claude/skills"
-test ! -e "$test_home/.agents/skills"
-test ! -e "$test_home/.kiro/skills"
-grep -Fxq 'old' "$test_home/.codex/skills/old/SKILL.md"
-grep -Fxq 'current' "$test_home/.skills/current/SKILL.md"
-test ! -e "$test_home/.local/share/dotfiles-backups"
-
-ln -s ../.skills "$test_home/.claude/skills"
-ln -s ../.skills "$test_home/.agents/skills"
-ln -s ../.skills "$test_home/.kiro/skills"
-HOME="$test_home" bash "$shared_script"
-HOME="$test_home" bash "$kiro_script"
-HOME="$test_home" bash "$shared_script"
-HOME="$test_home" bash "$kiro_script"
-
-test -L "$test_home/.claude/skills"
-test -L "$test_home/.agents/skills"
-test -L "$test_home/.kiro/skills"
-test "$(readlink "$test_home/.claude/skills")" = '../.skills'
-test "$(readlink "$test_home/.agents/skills")" = '../.skills'
-test "$(readlink "$test_home/.kiro/skills")" = '../.skills'
-grep -Fxq 'current' "$test_home/.skills/current/SKILL.md"
+# 재실행은 링크 대상과 도구별 실제 디렉터리를 삭제하지 않습니다.
+ln -s .ruler/skills "$test_home/.skills"
+HOME="$test_home" bash "$migration"
+HOME="$test_home" bash "$migration"
+test ! -L "$test_home/.skills"
+grep -Fxq 'current skill' "$test_home/.ruler/skills/current/SKILL.md"
+for tool in .claude .agents .kiro; do
+    grep -Fxq native "$test_home/$tool/skills/native/SKILL.md"
+done

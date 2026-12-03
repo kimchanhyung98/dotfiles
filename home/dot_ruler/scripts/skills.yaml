@@ -1,0 +1,19 @@
+- id: cursor-plugins
+  url: https://github.com/cursor/plugins.git
+  branch: main
+  skills:
+    - path: pstack
+      name: pstack
+
+- id: open-knowledge-format
+  url: https://github.com/open-knowledge-format/open-knowledge-format.git
+  branch: main
+  skills:
+    - path: skills/okf-generate
+      name: okf-generate
+    - path: skills/okf-consume
+      name: okf-consume
+  # 홈 디렉토리에서 동기화할 때마다 실행합니다.
+  setup: |
+    test -x .ruler/.venv/bin/python || uv venv .ruler/.venv
+    uv pip install --python .ruler/.venv/bin/python pyyaml

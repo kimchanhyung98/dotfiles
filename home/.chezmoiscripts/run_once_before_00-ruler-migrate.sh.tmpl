@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+
+# 구 공용 경로는 제거하고 현재 Ruler 목록으로 다시 배포합니다.
+if [[ -e $HOME/.skills || -L $HOME/.skills ]]; then
+    rm -r "$HOME/.skills"
+fi
+
+for tool in .claude .agents .kiro; do
+    target="$HOME/$tool/skills"
+    if [[ -L $target ]]; then
+        rm "$target"
+    fi
+done

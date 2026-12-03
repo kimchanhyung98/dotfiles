@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+
+{{ if eq .chezmoi.os "darwin" -}}
+eval "$({{ .homebrewPrefix }}/bin/brew shellenv)"
+{{ end -}}
+export PATH="$HOME/.local/bin:$PATH"
+
+if ! command -v ruler > /dev/null || [[ $(ruler --version) != 0.3.46 ]]; then
+    npm install --global --prefix "$HOME/.local" @intellectronica/ruler@0.3.46
+fi
+
+"$HOME/.local/bin/skills-sync"

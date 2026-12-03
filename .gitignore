@@ -154,6 +154,8 @@ Icon?
 $RECYCLE.BIN/
 
 # AI Agent
+/AGENTS.md
+.agents/*
 .aider*
 .air/*
 .amazonq/*
@@ -177,16 +179,12 @@ $RECYCLE.BIN/
 
 # Claude
 **/CLAUDE.md
-!/CLAUDE.md
 **/CLAUDE.local.md
 .claude/*
 !.claude/settings.json
 !.claude/hookify.*.md
-!.claude/skills
 
 # Codex
-.agents/*
-!.agents/skills
 .codex/*
 !.codex/config.toml
 !.codex/hooks.json
@@ -202,10 +200,6 @@ $RECYCLE.BIN/
 .github/agents/*
 !.github/agents/*.agent.md
 .github/prompts/*
-
-# Agent-OS
-.agent-os/
-agent-os/
 
 # Playwright
 .agent-browser/

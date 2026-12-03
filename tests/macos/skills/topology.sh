@@ -11,30 +11,39 @@ trap 'rm -rf "$test_home"' EXIT
 configure_chezmoi_test_home "$test_home"
 managed="$(run_chezmoi "$test_home" managed --include=all)"
 run_chezmoi "$test_home" apply --exclude=scripts,externals --refresh-externals=never
-skill_dir="$test_home/.skills/i-have-adhd"
+HOME="$test_home" "$repo_dir/node_modules/.bin/ruler" apply --local-only --project-root "$test_home"
 
-grep -Fqx 'disable-model-invocation: true' "$skill_dir/SKILL.md"
-grep -Fq '$i-have-adhd in Codex for the current turn' "$skill_dir/SKILL.md"
-grep -Fqx '  allow_implicit_invocation: false' "$skill_dir/agents/openai.yaml"
-test ! -e "$skill_dir/agents/gemini.toml"
+for file in .ruler/AGENTS.md AGENTS.ko.md; do
+    grep -Fxq "$file" <<<"$managed"
+    run_chezmoi "$test_home" cat "$test_home/$file" > "$test_home/expected-instructions"
+    cmp "$test_home/expected-instructions" "$test_home/$file"
+done
+for instruction in \
+    .claude/CLAUDE.md \
+    .codex/AGENTS.md \
+    .copilot/copilot-instructions.md \
+    .gemini/GEMINI.md \
+    .kimi-code/AGENTS.md \
+    .kiro/steering/AGENTS.md \
+    .omp/agent/AGENTS.md; do
+    test -L "$test_home/$instruction"
+    test "$(readlink -f "$test_home/$instruction")" = "$(readlink -f "$test_home/AGENTS.md")"
+done
 
 for target in \
     .claude/CLAUDE.md \
-    .claude/skills \
     .codex/AGENTS.md \
     .copilot/copilot-instructions.md \
     .kimi-code/AGENTS.md \
     .kimi-code/config.toml \
     .omp/agent/AGENTS.md \
     .omp/agent/config.yml \
-    .agents/skills \
     .kiro/agents/yolo.json \
     .kiro/settings/cli.json \
-    .kiro/skills \
     .kiro/steering/AGENTS.md \
-    .skills/i-have-adhd/LICENSE \
-    .skills/i-have-adhd/SKILL.md \
-    .skills/i-have-adhd/agents/openai.yaml \
-    .local/bin/mattpocock-skills-sync; do
+    .local/bin/skills-sync; do
     grep -Fxq "$target" <<<"$managed"
 done
+
+test -L "$test_home/.skills"
+test "$(readlink "$test_home/.skills")" = .ruler/skills

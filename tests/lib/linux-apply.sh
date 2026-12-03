@@ -8,43 +8,35 @@ source "$(dirname "${BASH_SOURCE[0]}")/chezmoi-test.sh"
 linux_apply_dotfiles() {
     local fixture_root="$1"
     local fake_bin="$fixture_root/bin"
-    local skills_repo="$fixture_root/skills-repo"
-    local skill_root
     local tool
+    local real_ruler
     local apply_log="$fixture_root/chezmoi-apply.log"
 
     chezmoi_source_dir="${CHEZMOI_TEST_SOURCE_DIR:-$(chezmoi source-path)}"
     configure_chezmoi_test_home "$HOME"
 
-    mkdir -p "$fake_bin" "$skills_repo" "$HOME/.local/bin"
+    mkdir -p "$fake_bin" "$HOME/.local/bin"
+    # shellcheck source=tests/fixtures/skills-remote.sh
+    source "$tests_root/fixtures/skills-remote.sh"
+    configure_skills_remotes "$fixture_root/skills-repo" "$chezmoi_source_dir/dot_ruler/scripts/skills.yaml"
+    if [[ -x $repo_dir/node_modules/.bin/ruler ]]; then
+        real_ruler="$repo_dir/node_modules/.bin/ruler"
+    else
+        real_ruler=$(command -v ruler)
+    fi
+    ln -s "$real_ruler" "$fake_bin/ruler"
 
-    git init --quiet "$skills_repo"
-    git -C "$skills_repo" checkout --quiet -b main
-    for skill_root in \
-        skills/engineering/codebase-design \
-        skills/engineering/diagnosing-bugs \
-        skills/engineering/domain-modeling \
-        skills/engineering/grill-with-docs \
-        skills/engineering/improve-codebase-architecture \
-        skills/engineering/prototype \
-        skills/engineering/setup-matt-pocock-skills \
-        skills/engineering/tdd \
-        skills/engineering/to-issues \
-        skills/engineering/to-prd \
-        skills/engineering/triage \
-        skills/productivity/grill-me \
-        skills/productivity/grilling \
-        skills/productivity/handoff \
-        skills/productivity/writing-great-skills; do
-        mkdir -p "$skills_repo/$skill_root"
-        printf '# fixture\n' > "$skills_repo/$skill_root/SKILL.md"
-    done
-    git -C "$skills_repo" add .
-    git -C "$skills_repo" \
-        -c user.name='dotfiles tests' \
-        -c user.email='dotfiles-tests@example.invalid' \
-        commit --quiet -m fixtures
-    git -C "$skills_repo" tag v1.0.1
+    # 환경 준비 명령은 격리 테스트에서 기록하고 설치 네트워크는 사용하지 않습니다.
+    cat > "$HOME/.local/bin/uv" <<'EOF_UV'
+#!/bin/bash
+set -euo pipefail
+if [[ ${1:-} == venv ]]; then
+    mkdir -p "$2/bin"
+    printf '#!/bin/sh\nexit 0\n' > "$2/bin/python"
+    chmod +x "$2/bin/python"
+fi
+EOF_UV
+    chmod +x "$HOME/.local/bin/uv"
 
     cat > "$fake_bin/curl" <<'EOF'
 #!/usr/bin/env bash
@@ -90,18 +82,17 @@ esac
 exit 0
 EOF
     chmod +x "$HOME/.local/bin/dotfiles-test-tool"
-    for tool in claude codex copilot agy hermes kimi kiro-cli omp doppler; do
+    for tool in claude codex copilot agy hermes kimi kiro-cli omp doppler codegraph; do
         ln -sf dotfiles-test-tool "$HOME/.local/bin/$tool"
     done
 
     if ! PATH="$fake_bin:$HOME/.local/bin:$PATH" \
-        MATTPOCOCK_SKILLS_REPO_URL="file://$skills_repo" \
             chezmoi apply --exclude=externals --force --verbose >"$apply_log" 2>&1; then
         tail -100 "$apply_log" >&2
         return 1
     fi
 
-    if ! chezmoi verify --exclude=externals; then
+    if ! chezmoi verify --exclude=scripts,externals; then
         echo "chezmoi verify failed after apply" >&2
         return 1
     fi

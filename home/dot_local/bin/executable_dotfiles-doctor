@@ -171,12 +171,13 @@ check_optional "Claude enabledPlugins config" "[ -f \"$CLAUDE_SETTINGS\" ] && gr
 check_optional "Claude Codex plugin config" "[ -f \"$CLAUDE_SETTINGS\" ] && grep -q '\"codex@openai-codex\": true' \"$CLAUDE_SETTINGS\" && grep -q '\"openai-codex\"' \"$CLAUDE_SETTINGS\""
 check_optional "Claude remember plugin config" "[ -f \"$CLAUDE_SETTINGS\" ] && grep -q '\"remember@claude-plugins-official\": true' \"$CLAUDE_SETTINGS\""
 
-# Skill Directories (단일 출처 ~/.skills + 도구별 symlink)
+# Skill Directories (Ruler 원본과 도구별 복사본)
 section "Skill Directories"
-check_path "Shared skills (~/.skills)" "$HOME/.skills"
-check_symlink "Claude skills -> ~/.skills" "$HOME/.claude/skills" "../.skills"
-check_symlink "Codex skills (~/.agents) -> ~/.skills" "$HOME/.agents/skills" "../.skills"
-check_symlink "Kiro skills -> ~/.skills" "$HOME/.kiro/skills" "../.skills"
+check "Ruler skills source" '[ -d "$HOME/.ruler/skills" ]'
+check_symlink "Shared skills -> ~/.ruler/skills" "$HOME/.skills" ".ruler/skills"
+check "Claude skills" '[ -d "$HOME/.claude/skills" ]'
+check "Codex skills" '[ -d "$HOME/.agents/skills" ]'
+check "Kiro skills" '[ -d "$HOME/.kiro/skills" ]'
 
 # Agent Instructions
 section "Agent Instructions"

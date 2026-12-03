@@ -1,41 +1,35 @@
-# 문서 안내
+# dotfiles 문서
 
-`docs/01`~`08`은 현재 저장소의 동작과 운영 방법을 설명한다.
+개인 개발 환경의 목표, 기능별 동작과 운영 기준을 정리한다.
+문서는 기능과 도메인을 기준으로 나누며, 각 기능이 사용하는 도구는 해당 문서에서 설명한다.
 
-## 현재 지원 범위
+## 읽는 순서
 
-| 환경 | 보장 수준 | 현재 검증 |
-|---|---|---|
-| 개인 macOS | 주 사용 환경 | 격리 HOME의 템플릿·bootstrap·설정 회귀 테스트 |
-| Ubuntu 26.04 LTS non-root | Linux 기준선 | Linux 로컬 또는 Docker actual apply·verify |
-| GitHub Codespaces | 제한 지원 | `CODESPACES=true`에서 시스템 설정과 데스크톱 앱을 제외한 CLI 경로 |
+1. [목표와 지원 범위](product/overview.md)에서 관리 대상과 환경별 차이를 확인한다.
+2. [주요 사용 흐름](product/workflows.md)에서 최초 설치, 설정 변경, 작업 준비와 갱신을 구분한다.
+3. [설정 원본과 적용](configuration/management.md)에서 저장소 원본, 배포 파일과 로컬 데이터의 관계를 확인한다.
+4. 아래 목차에서 필요한 기능의 동작과 제약을 확인한다.
 
-native 최초 설정은 대화형 터미널에서 실행해야 한다. 이름, 이메일, 기기명에는 기본값이 없으며 세 값 중 하나라도 비어 있으면 config 생성이 중단된다. Codespaces 자동 설치는 공식 identity 환경 변수를 사용해 비대화형으로 같은 값을 만든다.
+## 도메인별 목차
 
-## 운영 문서
-
-| 문서 | 내용 |
+| 도메인 | 문서 |
 |---|---|
-| [01-overview.md](01-overview.md) | 범위와 설계 원칙, 외부 검증 snapshot |
-| [02-architecture.md](02-architecture.md) | 디렉토리 구조, 배포 매핑, chezmoi data |
-| [03-installation.md](03-installation.md) | bootstrap 입력 계약, script phase, 패키지·외부 리소스 |
-| [04-environment.md](04-environment.md) | macOS/Linux와 터미널 설정 |
-| [05-ai-tools.md](05-ai-tools.md) | Claude, Codex, 공통 스킬과 권한 경계 |
-| [06-operations.md](06-operations.md) | doctor, 수동 update, 운영 checklist |
-| [07-testing.md](07-testing.md) | macOS/Linux 테스트와 Git hook/Actions 범위 |
-| [08-cmux.md](08-cmux.md) | cmux와 Ghostty 설정 소유권 |
+| 기획 | [목표와 지원 범위](product/overview.md), [주요 사용 흐름](product/workflows.md) |
+| 환경 구성 | [최초 설치](configuration/installation.md), [설정 원본과 적용](configuration/management.md), [소프트웨어 공급](configuration/software.md) |
+| 작업 환경 | [셸과 명령 실행](environment/shell.md), [터미널과 작업 공간](environment/terminal.md), [데스크톱과 입력](environment/desktop.md) |
+| 프로젝트 준비 | [저장소와 버전 관리](projects/repositories.md), [비밀과 환경 변수](projects/secrets.md) |
+| 에이전트 협업 | [공통 지침](agents/instructions.md), [스킬 배포](agents/skills.md), [실행 정책](agents/execution.md), [도구 연동](agents/integrations.md) |
+| 운영 | [갱신과 예약 실행](operations/updates.md), [진단과 로그](operations/diagnostics.md), [사용량 확인과 제출](operations/usage.md) |
+| 개발 | [구조와 개발 환경](development/architecture.md), [테스트 실행과 검증 범위](../tests/README.md) |
 
-## Source of truth
+## 문서의 기준
 
-| 사실 | 기준 파일 |
-|---|---|
-| 최초 설치와 필수 입력 | `install.sh`, `home/.chezmoi.toml.tmpl` |
-| script phase와 실행 조건 | `home/.chezmoiscripts/`의 실제 파일명 |
-| macOS 패키지 | `home/Brewfile` |
-| Linux 패키지 | `home/.chezmoiscripts/linux/run_once_before_01-install-packages.sh.tmpl` |
-| 선택된 mattpocock 스킬과 ref | `home/dot_local/bin/executable_mattpocock-skills-sync` |
-| 프로젝트 clone | `home/dot_local/bin/executable_projects-bootstrap` |
-| Doppler `.env` 동기화 | `home/dot_local/bin/executable_projects-doppler-sync` |
-| 테스트 범위 | `tests/`, `Makefile` |
+현재 저장소의 코드·설정·테스트를 동작의 기준으로 삼는다. 각 문서는 관련 구현으로 연결한다.
+설정값의 전체 목록은 원본 파일에서 관리하고, 문서에는 기능을 이해하거나 변경할 때 필요한 값과 조건을 적는다.
+외부 도구의 동작이 필요한 설명에는 공식 자료를 연결한다.
 
-문서와 구현이 다르면 위 기준 파일을 먼저 확인하고 같은 변경에서 문서를 갱신한다.
+새 기능은 담당 도메인 문서에 추가한다. 독립된 주제가 되면 기능 이름으로 문서를 나눈다.
+구현 도구를 교체해도 기능의 목적과 적용 범위를 같은 문서에서 추적할 수 있어야 한다.
+동작 변경 시 관련 문서와 목차를 함께 갱신하고, 과거 작업 결과나 일회성 검사 수치는 본문에 쌓지 않는다.
+
+문서는 저장소가 선언한 동작을 설명한다. 설치된 앱의 현재 상태, 실제 계정 인증과 외부 서비스의 가용성은 별도 실행 확인이 필요하다.

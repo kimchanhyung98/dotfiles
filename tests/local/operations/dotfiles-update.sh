@@ -4,6 +4,7 @@ set -euo pipefail
 
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 command_path="$repo_dir/home/dot_local/bin/executable_dotfiles-update"
+real_chezmoi=$(command -v chezmoi)
 test_root="$(mktemp -d)"
 trap 'rm -rf "$test_root"' EXIT
 export HOME="$test_root/home"
@@ -44,6 +45,15 @@ case "${1:-}" in
                 exit 0
                 ;;
             verify-failure:verify) exit 37 ;;
+            real-verify*:update)
+                "$REAL_CHEZMOI" --source "$SOURCE_REPO" apply --force
+                if [[ $UPDATE_SCENARIO == real-verify-drift ]]; then
+                    printf 'drift\n' > "$HOME/tracked.txt"
+                fi
+                ;;
+            real-verify*:verify)
+                exec "$REAL_CHEZMOI" --source "$SOURCE_REPO" "$@"
+                ;;
         esac
         ;;
     *) exit 1 ;;
@@ -58,7 +68,8 @@ run_update() {
     : > "$call_log"
     attempts=$((attempts + 1))
     set -m
-    PATH="$fake_bin:$PATH" SOURCE_REPO="$source_repo" CALL_LOG="$call_log" UPDATE_SCENARIO="$scenario" \
+    PATH="$fake_bin:$PATH" SOURCE_REPO="$source_repo" CALL_LOG="$call_log" \
+        UPDATE_SCENARIO="$scenario" REAL_CHEZMOI="$real_chezmoi" \
         /bin/bash "$command_path" > "$console_log" 2>&1 || actual_status=$?
     set +m
     test "$actual_status" -eq "$expected_status"
@@ -82,7 +93,7 @@ run_update() {
 for _ in 1 2; do
     run_update 0
     test "$(grep -Fc 'update --no-tty' "$call_log")" -eq 1
-    test "$(grep -Fxc 'verify' "$call_log")" -eq 1
+    test "$(grep -Fxc 'verify --exclude=scripts' "$call_log")" -eq 1
     for output in update:stdout update:stderr verify:stdout verify:stderr; do
         grep -Fxq "fixture:$output" "$console_log"
     done
@@ -103,7 +114,7 @@ done
 run_update 37 verify-failure
 test "$(wc -l < "$call_log" | tr -d ' ')" -eq 2
 grep -Fxq 'update --no-tty --force' "$call_log"
-grep -Fxq 'verify' "$call_log"
+grep -Fxq 'verify --exclude=scripts' "$call_log"
 grep -Fxq 'fixture:verify:stdout' "$console_log"
 grep -Fxq 'fixture:verify:stderr' "$console_log"
 if grep -Fq '[dotfiles-update] complete' "$console_log"; then
@@ -115,3 +126,25 @@ printf 'dirty\n' > "$source_repo/untracked.txt"
 run_update 1
 grep -Fq 'source repository has local changes' "$console_log"
 test ! -s "$call_log"
+
+# 실제 chezmoi로 반복 스크립트의 정상 적용과 관리 파일 불일치 구분
+rm "$source_repo/untracked.txt"
+mkdir -p "$source_repo/.chezmoiscripts"
+cat > "$source_repo/.chezmoiscripts/run_after_fixture.sh" <<'EOF'
+#!/usr/bin/env bash
+printf 'applied\n' >> "$HOME/after-script.log"
+EOF
+git -C "$source_repo" add .chezmoiscripts
+git -C "$source_repo" \
+    -c user.name='dotfiles tests' \
+    -c user.email='dotfiles-tests@example.invalid' \
+    commit --quiet -m 'Always-run script fixture'
+run_update 0 real-verify
+cmp "$source_repo/tracked.txt" "$HOME/tracked.txt"
+grep -Fxq applied "$HOME/after-script.log"
+run_update 1 real-verify-drift
+grep -Fxq drift "$HOME/tracked.txt"
+if grep -Fq '[dotfiles-update] complete' "$console_log"; then
+    echo 'managed file drift was reported as complete' >&2
+    exit 1
+fi
