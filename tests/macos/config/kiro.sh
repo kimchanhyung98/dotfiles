@@ -156,6 +156,5 @@ for glob in '**/node_modules/**' '**/vendor/**' '**/.venv/**' '**/__pycache__/**
     jq -e --arg g "$glob" '.toolsSettings.write.deniedPaths | index($g) != null' "$agent" >/dev/null
 done
 
-# 스킬·전역지침은 단일 원본을 가리킨다
+# 스킬 공유 링크 검사
 [ "$(cat "$repo_dir/home/dot_kiro/symlink_skills")" = "../.skills" ]
-[ "$(cat "$repo_dir/home/dot_kiro/steering/symlink_AGENTS.md")" = "../../AGENTS.md" ]

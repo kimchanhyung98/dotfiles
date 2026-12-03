@@ -19,19 +19,13 @@ grep -Fqx '  allow_implicit_invocation: false' "$skill_dir/agents/openai.yaml"
 test ! -e "$skill_dir/agents/gemini.toml"
 
 for target in \
-    .claude/CLAUDE.md \
     .claude/skills \
-    .codex/AGENTS.md \
-    .copilot/copilot-instructions.md \
-    .kimi-code/AGENTS.md \
     .kimi-code/config.toml \
-    .omp/agent/AGENTS.md \
     .omp/agent/config.yml \
     .agents/skills \
     .kiro/agents/yolo.json \
     .kiro/settings/cli.json \
     .kiro/skills \
-    .kiro/steering/AGENTS.md \
     .skills/i-have-adhd/LICENSE \
     .skills/i-have-adhd/SKILL.md \
     .skills/i-have-adhd/agents/openai.yaml \

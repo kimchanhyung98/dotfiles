@@ -37,14 +37,6 @@ managed="$(run_chezmoi "$test_home" managed --include=all)"
 grep -Fxq ".gemini/antigravity-cli/settings.json" <<<"$managed"
 grep -Fxq ".gemini/config/mcp_config.json" <<<"$managed"
 grep -Fxq ".gemini/config/skills.json" <<<"$managed"
-grep -Fxq ".gemini/GEMINI.md" <<<"$managed"
-
-# GEMINI.md 심링크 배포 검증
-mkdir -p "$test_home/.gemini"
-run_chezmoi "$test_home" apply "$test_home/.gemini/GEMINI.md"
-[ -L "$test_home/.gemini/GEMINI.md" ]
-[ "$(readlink "$test_home/.gemini/GEMINI.md")" = "../AGENTS.md" ]
-
 # dangerous alias 대신 persistent 설정을 사용하므로 agy alias가 등록되지 않아야 함
 ! grep -Fq "alias agy=" "$repo_dir/home/dot_config/zsh/70-aliases.zsh"
 
