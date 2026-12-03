@@ -89,7 +89,7 @@ done
 
 # skill:// 절대 경로가 렌더 시 실제 홈으로 확장된다
 jq -e --arg home "$test_home" \
-    '.resources | index("skill://" + $home + "/.kiro/skills/*/SKILL.md") != null' "$agent" >/dev/null
+    '.resources | index("skill://" + $home + "/.kiro/skills/**/SKILL.md") != null' "$agent" >/dev/null
 
 # 차단은 훅이 아니라 Kiro 내부 deny 목록이 전담한다. 외부 훅 계층은 fail-open 이라 두지 않는다.
 jq -e 'has("hooks") | not' "$agent" >/dev/null
