@@ -4,7 +4,7 @@
   "description": "dotfiles managed with chezmoi (macOS & Linux)",
   "author": "kimchanhyung98",
   "scripts": {
-    "prepare": "husky",
+    "prepare": "husky && npm run ruler:apply",
     "ruler:apply": "ruler apply --local-only",
     "ruler:preview": "ruler apply --local-only --dry-run"
   },

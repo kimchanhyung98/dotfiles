@@ -16,7 +16,8 @@ jobs:
       - uses: actions/checkout@v7
       - name: Install test tools
         run: |
-          brew install chezmoi jq shellcheck
+          brew install chezmoi jq yq uv shellcheck
+          npm ci --ignore-scripts
           npm install --global --prefix "$HOME/.local" @openai/codex @moonshot-ai/kimi-code
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Run local checks
@@ -31,7 +32,13 @@ jobs:
       - name: Install test tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y jq shellcheck zsh
+          sudo apt-get install -y jq shellcheck zsh nodejs npm python3-venv
+          mkdir -p "$HOME/.local/bin"
+          curl -fsSL https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64 -o "$HOME/.local/bin/yq"
+          chmod +x "$HOME/.local/bin/yq"
+          curl -fsSL https://astral.sh/uv/install.sh -o /tmp/install-uv.sh
+          UV_UNMANAGED_INSTALL="$HOME/.local/bin" sh /tmp/install-uv.sh
+          npm ci --ignore-scripts
           curl -fsLS https://get.chezmoi.io -o /tmp/install-chezmoi.sh
           sh /tmp/install-chezmoi.sh -b "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"

@@ -97,10 +97,14 @@ init: ## 로컬 개발·테스트 환경 설정
 		echo "[init] Docker daemon is not running"; \
 		exit 1; \
 	fi
-	@if ! command -v npm >/dev/null 2>&1; then \
-		echo "[init] npm not found"; \
-		exit 1; \
-	fi
+	@for tool in npm yq uv; do \
+		if ! command -v "$$tool" >/dev/null 2>&1; then \
+			echo "[init] $$tool not found"; \
+			exit 1; \
+		fi; \
+	done
 	@echo "[init] installing npm dependencies and configuring Husky"
 	@npm ci
+	@echo "[init] syncing project skills and applying Ruler"
+	@bash .ruler/scripts/skills-sync.sh
 	@echo "[init] development environment ready"
