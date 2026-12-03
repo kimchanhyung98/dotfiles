@@ -155,3 +155,6 @@ assert_allowed 'plain curl'        'curl -fsSL https://example.com/data.json -o 
 for glob in '**/node_modules/**' '**/vendor/**' '**/.venv/**' '**/__pycache__/**' '**/.git/**'; do
     jq -e --arg g "$glob" '.toolsSettings.write.deniedPaths | index($g) != null' "$agent" >/dev/null
 done
+
+# 스킬·전역지침은 단일 원본을 가리킨다
+[ "$(cat "$repo_dir/home/dot_kiro/steering/symlink_AGENTS.md")" = "../../AGENTS.md" ]

@@ -39,8 +39,8 @@ run_sync() {
 
 # 조회·파일 배포에서는 원격 저장소를 읽지 않습니다.
 mv "$remote" "$test_root/disconnected"
-run_chezmoi "$test_home" cat "$test_home/.ruler/ruler.toml" > "$test_root/agents"
-cmp "$repo_dir/home/dot_ruler/ruler.toml" "$test_root/agents"
+run_chezmoi "$test_home" cat "$test_home/.ruler/AGENTS.md" > "$test_root/agents"
+cmp "$repo_dir/home/dot_ruler/AGENTS.md" "$test_root/agents"
 run_chezmoi "$test_home" apply --force --exclude=scripts --refresh-externals=never
 test ! -e "$test_home/.cache/ruler/upstream"
 mv "$test_root/disconnected" "$remote"
@@ -51,20 +51,25 @@ run_chezmoi "$test_home" execute-template < "$repo_dir/home/.chezmoiscripts/run_
 HOME="$test_home" bash "$test_root/hook.sh" > "$test_root/hook.log" 2>&1 || { cat "$test_root/hook.log"; exit 1; }
 test "$(readlink "$test_home/.skills")" = .ruler/skills
 test ! -e "$test_home/.ruler/skills/pstack/SKILL.md"
-diff -r "$remote/pstack" "$test_home/.ruler/skills/pstack"
-for name in okf-generate okf-consume; do
-    diff -r "$test_root/upstream/open-knowledge-format/skills/$name" "$test_home/.ruler/skills/$name"
+for tool in .claude .agents .kiro; do
+    test -d "$test_home/$tool/skills"
+    test ! -L "$test_home/$tool/skills"
+    for name in pstack okf-generate okf-consume personal; do
+        diff -r "$test_home/.ruler/skills/$name" "$test_home/$tool/skills/$name"
+    done
+    test -x "$test_home/$tool/skills/pstack/support/run.sh"
 done
-test -x "$test_home/.ruler/skills/pstack/support/run.sh"
-grep -Fxq personal "$test_home/.ruler/skills/personal/SKILL.md"
 grep -Fxq native "$test_home/.agents/skills/native/SKILL.md"
+sed -n '/^# AGENTS.md$/,$p' "$test_home/AGENTS.md" > "$test_root/generated"
+cmp "$repo_dir/home/dot_ruler/AGENTS.md" "$test_root/generated"
+test "$(grep -c '^# AGENTS.md$' "$test_home/AGENTS.md")" -eq 1
 grep -Fxq "$test_home venv .ruler/.venv" "$test_home/setup.log"
 grep -Fxq "$test_home pip install --python .ruler/.venv/bin/python pyyaml" "$test_home/setup.log"
 
 # 매번 브랜치를 갱신하고 재실행은 기존 가상환경을 사용합니다.
 advance_skills_remote "$remote" pstack
 run_sync
-for tool in .ruler; do
+for tool in .ruler .claude .agents .kiro; do
     test -f "$test_home/$tool/skills/pstack/new.md"
     test ! -e "$test_home/$tool/skills/pstack/retired"
 done
@@ -76,13 +81,13 @@ grep -Fxq native "$test_home/.agents/skills/native/SKILL.md"
 manifest="$test_home/.ruler/scripts/skills.yaml"
 cp "$manifest" "$test_root/skills.yaml"
 yq -i '.[0].setup = "false\ntouch setup-should-not-run"' "$manifest"
-cp -R "$test_home/.ruler/skills" "$test_root/before"
+cp -R "$test_home/.agents/skills" "$test_root/before"
 if run_sync > "$test_root/expected-failure.log" 2>&1; then
     echo '[test][error] setup 실패가 성공으로 처리되었습니다.' >&2
     exit 1
 fi
 test ! -e "$test_home/setup-should-not-run"
-diff -r "$test_root/before" "$test_home/.ruler/skills"
+diff -r "$test_root/before" "$test_home/.agents/skills"
 cp "$test_root/skills.yaml" "$manifest"
 
 # 원격 실패 시 기존 배포본이 유지됩니다.
@@ -91,6 +96,6 @@ if run_sync > "$test_root/expected-failure.log" 2>&1; then
     echo '[test][error] 원격 실패가 성공으로 처리되었습니다.' >&2
     exit 1
 fi
-diff -r "$test_root/before" "$test_home/.ruler/skills"
+diff -r "$test_root/before" "$test_home/.agents/skills"
 mv "$test_root/disconnected" "$remote"
 run_chezmoi "$test_home" verify --exclude=scripts --refresh-externals=never

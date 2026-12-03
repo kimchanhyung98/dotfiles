@@ -35,3 +35,5 @@ while IFS= read -r source; do
         (cd "$HOME" && bash -euo pipefail -c "$setup")
     fi
 done <<< "$sources"
+
+ruler apply --local-only --project-root "$HOME"

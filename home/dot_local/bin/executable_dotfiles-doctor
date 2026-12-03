@@ -175,6 +175,19 @@ check_optional "Claude remember plugin config" "[ -f \"$CLAUDE_SETTINGS\" ] && g
 section "Skill Directories"
 check_path "Ruler skills source" "$HOME/.ruler/skills"
 check_symlink "Shared skills -> ~/.ruler/skills" "$HOME/.skills" ".ruler/skills"
+check_path "Claude skills" "$HOME/.claude/skills"
+check_path "Codex skills" "$HOME/.agents/skills"
+check_path "Kiro skills" "$HOME/.kiro/skills"
+
+# Agent Instructions
+section "Agent Instructions"
+check_path "Shared instructions" "$HOME/AGENTS.md"
+check_symlink "Claude instructions -> ~/AGENTS.md" "$HOME/.claude/CLAUDE.md" "../AGENTS.md"
+check_symlink "Codex instructions -> ~/AGENTS.md" "$HOME/.codex/AGENTS.md" "../AGENTS.md"
+check_symlink "Copilot instructions -> ~/AGENTS.md" "$HOME/.copilot/copilot-instructions.md" "../AGENTS.md"
+check_symlink "Kimi instructions -> ~/AGENTS.md" "$HOME/.kimi-code/AGENTS.md" "../AGENTS.md"
+check_symlink "Kiro instructions -> ~/AGENTS.md" "$HOME/.kiro/steering/AGENTS.md" "../../AGENTS.md"
+check_symlink "omp instructions -> ~/AGENTS.md" "$HOME/.omp/agent/AGENTS.md" "../../AGENTS.md"
 
 # Dotfiles
 section "Dotfiles"
