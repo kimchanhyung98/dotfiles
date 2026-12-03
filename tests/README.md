@@ -49,7 +49,7 @@ make check
 - GitHub project bootstrap과 Doppler `.env` fixture
 - 구 공용 스킬 경로·도구별 링크 제거, 링크 대상·도구별 실제 디렉토리 보존과 재실행
 - 임시 샘플 스킬을 사용한 실제 Ruler CLI 배포, 수동 Git 제외 규칙 보존, 3개 출력 경로의 재적용·제거와 동명 사용자 스킬 보존
-- 로컬 Git 원격으로 YAML 스킬의 최초 설치·브랜치 갱신·태그 고정과 실행 권한 보존 확인
+- 로컬 Git 원격으로 YAML 스킬의 최초 설치·브랜치 갱신과 실행 권한 보존 확인
 - 홈에서 `setup` 실행, 가상환경 재사용, 준비 명령 실패 시 Ruler 배포 중단
 - 원격 실패 시 기존 배포본 보존, 목록 밖 사용자 스킬 보존
 - 같은 원격으로 프로젝트·홈 스킬 내용의 일치 확인
@@ -60,8 +60,9 @@ make check
 빠른 검사와 Linux 통합 검사에서 uv 설치 명령은 fixture로 대체한다.
 
 외부 API와 repository는 임시 fixture와 가짜 command로 대체하며 실제 사용자
-HOME은 변경하지 않는다. `make init`은 npm dependency, Husky, Ruler와 프로젝트
-스킬을 준비하는 개발 환경 명령이다. 이 설치 명령 자체는 테스트 항목이 아니다.
+HOME은 변경하지 않는다.
+`make init`은 npm dependency, Husky, Ruler와 프로젝트 스킬을 준비하는 개발 환경 명령이다.
+프로젝트 동기화 검사는 설치 도구를 fixture로 대체한 상태에서 `make init`을 호출하고 실제 Git 동기화와 Ruler 배포를 확인한다.
 
 변경분의 공백 검사는 별도로 `git diff --check`를 실행한다. 브랜치명 검사는
 pre-push hook과 별도 GitHub Actions workflow가 담당한다.

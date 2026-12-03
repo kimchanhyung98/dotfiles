@@ -60,7 +60,7 @@ Husky와 프로젝트 지침을 준비하고, 외부 스킬 원본·Python 환�
 | 설치·재적용 조건 | 관련 `.chezmoiscripts/` 파일과 원본 해시 |
 | 홈 외부 스킬 | `home/dot_ruler/scripts/skills.yaml` |
 | 프로젝트 외부 스킬 | `.ruler/scripts/skills.yaml` |
-| 지침 문구 | 해당 범위의 `.ruler/AGENTS.md` 원본 |
+| 지침 문구 | `home/dot_ruler/AGENTS.md`, `.ruler/AGENTS.md` 원본 |
 | 동작 검증 | `tests/{환경}/{기능}/` |
 
 프로젝트의 생성 지침, 도구별 스킬 출력, 다운로드 캐시와 가상환경은 Git에서 제외한다.
