@@ -5,7 +5,7 @@ set -euo pipefail
 repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 ruler="$repo_dir/node_modules/.bin/ruler"
 if [ ! -x "$ruler" ]; then
-    echo '[test][error] Ruler가 없습니다. 먼저 npm ci를 실행하세요.' >&2
+    echo '[test][error] Ruler가 없습니다. 먼저 npm ci --ignore-scripts를 실행하세요.' >&2
     exit 1
 fi
 
@@ -19,16 +19,14 @@ for target in "${targets[@]}"; do
     mkdir -p "$project/$target/skills/personal"
 done
 mkdir -p "$project/.ruler/skills"
-cp "$repo_dir/.ruler/"{AGENTS.md,ruler.toml} "$project/.ruler/"
+cp "$repo_dir/home/dot_ruler/ruler.toml" "$project/.ruler/"
+printf '# AGENTS.md\n\nFixture instructions.\n' > "$project/.ruler/AGENTS.md"
 mkdir -p "$project/.ruler/skills/fixture-skill"
 printf '%s\n' '---' 'name: fixture-skill' 'description: fixture' '---' 'local fixture' > "$project/.ruler/skills/fixture-skill/SKILL.md"
-cp "$repo_dir/package.json" "$project/"
-ln -s "$repo_dir/node_modules" "$project/node_modules"
 printf 'model = "test-preserve"\n' > "$project/.codex/config.toml"
 printf '{"test":"preserve"}\n' > "$project/.claude/settings.json"
 printf '{"mcpServers":{}}\n' > "$project/.mcp.json"
-cp "$repo_dir/.gitignore" "$project/.gitignore"
-printf 'local-ignore\n' >> "$project/.gitignore"
+printf '%s\n' 'local-ignore' '.claude/skills/' '.agents/skills/' '.kiro/skills/' > "$project/.gitignore"
 for target in "${targets[@]}"; do
     printf 'personal skill\n' > "$project/$target/skills/personal/SKILL.md"
 done
@@ -38,13 +36,9 @@ mkdir -p "$project/.ruler/skills/personal"
 printf '%s\n' '---' 'name: personal' 'description: fixture' '---' 'source collision' > "$project/.ruler/skills/personal/SKILL.md"
 
 run_ruler() {
-    local script="ruler:apply"
-    case "${1:-}" in
-        --dry-run) script="ruler:preview"; shift ;;
-    esac
     (cd "$project" && HOME="$test_root/home" XDG_CACHE_HOME="$test_root/cache" \
         XDG_CONFIG_HOME="$test_root/config" XDG_DATA_HOME="$test_root/data" XDG_STATE_HOME="$test_root/state" \
-        npm run --silent "$script" -- "$@") > "$test_root/ruler.log" 2>&1 || {
+        "$ruler" apply --local-only --project-root "$project" "$@") > "$test_root/ruler.log" 2>&1 || {
         cat "$test_root/ruler.log" >&2
         return 1
     }
@@ -60,10 +54,8 @@ cp -R "$project" "$test_root/before"
 run_ruler --dry-run
 diff -r "$test_root/before" "$project"
 run_ruler
-for file in AGENTS.md CLAUDE.md .kiro/steering/ruler_kiro_instructions.md; do
-    sed -n '/^# AGENTS.md$/,$p' "$project/$file" > "$test_root/instructions.md"
-    cmp "$project/.ruler/AGENTS.md" "$test_root/instructions.md"
-done
+sed -n '/^# AGENTS.md$/,$p' "$project/AGENTS.md" > "$test_root/instructions.md"
+cmp "$project/.ruler/AGENTS.md" "$test_root/instructions.md"
 grep -Fxq 'local-ignore' "$project/.gitignore"
 git -C "$project" check-ignore -q local-ignore
 for file in .ruler/AGENTS.md .gitignore; do

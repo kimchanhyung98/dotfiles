@@ -36,8 +36,6 @@ jobs:
           mkdir -p "$HOME/.local/bin"
           curl -fsSL https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64 -o "$HOME/.local/bin/yq"
           chmod +x "$HOME/.local/bin/yq"
-          curl -fsSL https://astral.sh/uv/install.sh -o /tmp/install-uv.sh
-          UV_UNMANAGED_INSTALL="$HOME/.local/bin" sh /tmp/install-uv.sh
           npm ci --ignore-scripts
           curl -fsLS https://get.chezmoi.io -o /tmp/install-chezmoi.sh
           sh /tmp/install-chezmoi.sh -b "$HOME/.local/bin"

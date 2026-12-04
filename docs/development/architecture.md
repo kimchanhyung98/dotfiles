@@ -43,8 +43,8 @@ flowchart TD
 ## 개발 준비
 
 저장소 루트에서 `make init`을 실행한다.
-이 명령은 Docker CLI·daemon과 `npm`, `yq`, `uv`를 확인한 뒤 `npm ci`를 실행한다.
-Husky와 프로젝트 지침을 준비하고, 외부 스킬 원본·Python 환경을 준비한 뒤 Ruler 출력을 만든다.
+이 명령은 Docker CLI·daemon과 `npm`, `yq`를 확인한 뒤 `npm ci`를 실행한다.
+Husky와 프로젝트 지침을 준비하고, 외부 스킬 원본을 가져온 뒤 Ruler 출력을 만든다.
 `.env`를 생성하거나 Compose 서비스를 시작하지 않는다.
 
 이미 준비된 로컬 원본의 출력만 확인할 때는 `npm run ruler:preview`, 적용할 때는 `npm run ruler:apply`를 사용한다.

@@ -40,29 +40,25 @@ make check
 검사 범위:
 
 - 일반 Bash·Zsh script와 JSON 문법
-- 프로젝트 의존성 디렉토리 편집 guard의 경로·symlink 차단 동작
 - ShellCheck가 설치된 경우 severity error 검사
-- Codex·omp 설정 렌더링과 배포 결과
+- 홈 Codex·omp 설정 렌더링과 배포 결과
 - 반복 가능한 dotfiles update와 dirty source 차단
 - 실제 chezmoi로 반복 스크립트 적용 후 검증 성공과 관리 파일 불일치 감지
 - 최초 설치·반복 업데이트의 로그, 터미널 입력, 실패 종료 코드 보존
 - GitHub project bootstrap과 Doppler `.env` fixture
 - 구 공용 스킬 경로·도구별 링크 제거, 링크 대상·도구별 실제 디렉토리 보존과 재실행
-- 임시 샘플 스킬을 사용한 실제 Ruler CLI 배포, 수동 Git 제외 규칙 보존, 3개 출력 경로의 재적용·제거와 동명 사용자 스킬 보존
+- 홈 Ruler 설정과 임시 샘플 지침·스킬을 사용한 실제 CLI 배포, 수동 Git 제외 규칙 보존, 3개 출력 경로의 재적용·제거와 동명 사용자 스킬 보존
 - 로컬 Git 원격으로 YAML 스킬의 최초 설치·브랜치 갱신과 실행 권한 보존 확인
-- 홈에서 `setup` 실행, 가상환경 재사용, 준비 명령 실패 시 Ruler 배포 중단
+- 홈에서 `setup` 실행, 준비 명령 실패 시 Ruler 배포 중단
 - 원격 실패 시 기존 배포본 보존, 목록 밖 사용자 스킬 보존
-- 같은 원격으로 프로젝트·홈 스킬 내용의 일치 확인
 
 이 검사는 배포 구조를 확인한다. 각 에이전트의 모델 호출, Cursor 자동화,
 스킬별 외부 서비스와 전체 실행 흐름을 검증하지 않는다.
-`bash tests/local/skills/sync.sh`는 홈과 프로젝트의 YAML 동기화를 검사한다.
-빠른 검사와 Linux 통합 검사에서 uv 설치 명령은 fixture로 대체한다.
+`bash tests/local/skills/sync.sh`는 홈의 YAML 동기화를 검사한다.
+Linux 통합 검사에서 uv 설치 명령은 fixture로 대체한다.
 
 외부 API와 repository는 임시 fixture와 가짜 command로 대체하며 실제 사용자
 HOME은 변경하지 않는다.
-`make init`은 npm dependency, Husky, Ruler와 프로젝트 스킬을 준비하는 개발 환경 명령이다.
-프로젝트 동기화 검사는 설치 도구를 fixture로 대체한 상태에서 `make init`을 호출하고 실제 Git 동기화와 Ruler 배포를 확인한다.
 
 변경분의 공백 검사는 별도로 `git diff --check`를 실행한다. 브랜치명 검사는
 pre-push hook과 별도 GitHub Actions workflow가 담당한다.
@@ -82,8 +78,8 @@ tests/{environment}/{function}/{name}.sh
 
 `tests/lib/`는 공통 helper, `tests/fixtures/`는 fixture를 제공하며 직접 실행되는
 테스트 케이스가 아니다. 주 검사 대상은 `home/`의 관리 소스와 배포 결과이며,
-Codex 설정은 저장소의 `.codex/config.toml`과도 비교한다. Git 훅의 실행 자체는
-검사 대상이 아니다. 새 테스트는 내부 함수 호출 여부보다 command의 exit
+설치 진입점인 `install.sh`도 검사한다.
+새 테스트는 내부 함수 호출 여부보다 command의 exit
 status, 생성된 파일, 렌더링 결과처럼 사용자가 관찰할 수 있는 동작을 확인한다.
 
 chezmoi 적용 검사는 `home/`을 임시 소스로 복사하고 캐시를 임시 HOME 안에 둔다.
@@ -198,7 +194,7 @@ Ubuntu job은 runner에서 직접 실행하며 Docker job은 없다. Docker 경�
 
 ## 필요한 도구
 
-공통 검사는 Bash, Git, chezmoi, jq, yq, Zsh, `script`, Node.js와 `npm ci`로 설치한 Ruler를
+공통 검사는 Bash, Git, chezmoi, jq, yq, Zsh, `script`, Node.js와 `npm ci --ignore-scripts`로 설치한 Ruler를
 사용하며 ShellCheck가 있으면 추가 검사를 수행한다.
 macOS 통합 검사는 이 도구와 ShellCheck, Codex CLI, Kimi CLI,
 macOS 기본 도구인 `expect`, `plutil` 등을 사용한다. Codex와 Kimi CLI는 필수다.
