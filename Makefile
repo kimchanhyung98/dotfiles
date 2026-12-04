@@ -97,7 +97,7 @@ init: ## 로컬 개발·테스트 환경 설정
 		echo "[init] Docker daemon is not running"; \
 		exit 1; \
 	fi
-	@for tool in npm yq uv; do \
+	@for tool in npm yq; do \
 		if ! command -v "$$tool" >/dev/null 2>&1; then \
 			echo "[init] $$tool not found"; \
 			exit 1; \

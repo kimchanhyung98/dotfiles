@@ -14,7 +14,9 @@
 | OKF | 같은 저장소 | `skills/okf-consume` | `okf-consume` |
 
 Pstack에는 임의의 루트 `SKILL.md`를 추가하지 않는다.
-OKF의 준비 명령은 `.ruler/.venv`가 없으면 생성하고 PyYAML을 설치한다.
+홈 동기화의 OKF 준비 명령은 `~/.ruler/.venv`가 없으면 생성하고 PyYAML을 설치한다.
+프로젝트 스킬의 추가·교체 파일은 `.ruler/overrides/<설치 이름>/`에서 관리한다.
+원본 복사 후 `<파일명>.replace`로 해당 파일 전체 내용을 교체하고, `<파일명>.append`의 내용을 끝에 추가한다.
 기존 Matt Pocock 묶음과 `i-have-adhd`는 현재 설치 목록·배포 원본에 포함하지 않는다.
 기존 머신에 남은 사용자 원본을 일괄 삭제하는 동작은 별개이며 이 동기화가 수행하지 않는다.
 
@@ -26,8 +28,9 @@ OKF의 준비 명령은 `.ruler/.venv`가 없으면 생성하고 PyYAML을 설�
 | 실행 시 목록 | 프로젝트 원본 그대로 | `~/.ruler/scripts/skills.yaml` |
 | 원격 캐시 | `.temp/upstream/<id>` | `${XDG_CACHE_HOME:-$HOME/.cache}/ruler/upstream/<id>` |
 | 스킬 원본 | `.ruler/skills` | `~/.ruler/skills` |
+| 추가·교체 파일 | `.ruler/overrides` | — |
 | 준비 명령의 작업 디렉터리 | 프로젝트 루트 | 사용자 홈 |
-| 가상환경 | 프로젝트 `.ruler/.venv` | `~/.ruler/.venv` |
+| 가상환경 | — | `~/.ruler/.venv` |
 
 YAML에는 `id`, `url`, `branch`, `skills`를 선언한다.
 각 스킬의 `path`는 원격 저장소 안의 경로이고 `name`은 배포 원본에 사용할 디렉터리 이름이다.
@@ -50,7 +53,8 @@ YAML에는 `id`, `url`, `branch`, `skills`를 선언한다.
 | `npm ci`·Ruler 적용 명령 | 로컬에 준비된 원본만 생성·복사. 외부 원본 갱신 없음 |
 
 별도 `--update` 옵션은 없다.
-동기화에 Git·Bash·mikefarah/yq와 Ruler가 필요하고, 현재 OKF 준비에는 uv가 필요하다.
+동기화에 Git·Bash·mikefarah/yq와 Ruler가 필요하다.
+홈의 OKF 준비에는 uv가 필요하다.
 
 Ruler가 만드는 스킬 출력은 다음 세 실제 디렉터리다.
 

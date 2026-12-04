@@ -34,6 +34,7 @@ configure_skills_remotes() {
             printf '#!/bin/sh\nexit 0\n' > "$remote/$path/support/run.sh"
             chmod +x "$remote/$path/support/run.sh"
             printf 'fixture license\n' > "$remote/$path/LICENSE"
+            printf 'README version 1\n' > "$remote/$path/README.md"
             printf 'retired file\n' > "$remote/$path/retired/stale.md"
         done <<< "$entries"
         printf 'unselected file\n' > "$remote/unselected.txt"
