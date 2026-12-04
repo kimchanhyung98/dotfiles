@@ -121,6 +121,24 @@ for operation in replace append; do
     rm "$test_home/.ruler/overrides/okf-consume/support.$operation"
 done
 
+# 원격의 심볼릭 링크를 통해 스킬 디렉터리 밖의 파일을 수정하지 않습니다.
+printf 'personal content\n' > "$test_home/outside.md"
+cp "$test_home/outside.md" "$test_root/outside-before.md"
+okf_remote="$test_root/upstream/open-knowledge-format"
+ln -s ../../../outside.md "$okf_remote/skills/okf-consume/linked.md"
+git -C "$okf_remote" add skills/okf-consume/linked.md
+git -C "$okf_remote" commit --quiet -m 'Add symlink fixture'
+for operation in replace append; do
+    printf 'invalid override\n' > "$test_home/.ruler/overrides/okf-consume/linked.md.$operation"
+    if run_sync > "$test_root/expected-failure.log" 2>&1; then
+        echo "[test][error] 심볼릭 링크에 $operation 요청이 성공했습니다." >&2
+        exit 1
+    fi
+    cmp "$test_root/outside-before.md" "$test_home/outside.md"
+    diff -r "$test_root/before-override-failure" "$test_home/.agents/skills"
+    rm "$test_home/.ruler/overrides/okf-consume/linked.md.$operation"
+done
+
 # 같은 id의 URL을 바꾸면 기존 캐시도 새 원격에서 갱신합니다.
 cp "$test_home/.ruler/scripts/skills.yaml" "$test_root/original-skills.yaml"
 git clone --quiet "$remote" "$test_root/fork"

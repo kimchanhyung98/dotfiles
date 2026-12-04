@@ -34,6 +34,10 @@ while IFS= read -r source; do
             [[ -f $override ]] || continue
             filename=${override##*/}
             target="$destination/$name/${filename%.*}"
+            if [[ -L $target ]]; then
+                echo "[skills-sync][error] override target is a symlink: $target" >&2
+                exit 1
+            fi
             if [[ $override == *.replace ]]; then
                 cat "$override" > "$target"
             else
