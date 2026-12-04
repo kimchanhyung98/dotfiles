@@ -12,22 +12,23 @@ test_home="$test_root/home"
 remote="$test_root/upstream/cursor-plugins"
 configure_skills_remotes "$test_root/upstream" "$repo_dir/home/dot_ruler/scripts/skills.yaml"
 configure_chezmoi_test_home "$test_home"
+test_source="$test_home/.local/share/chezmoi-test"
+yq -i '.[1].setup = "pwd >> setup.log"' "$test_source/dot_ruler/scripts/skills.yaml"
+for name in okf-generate okf-consume; do
+    mkdir -p "$test_source/dot_ruler/overrides/$name"
+    printf 'skill addition\n' > "$test_source/dot_ruler/overrides/$name/SKILL.md.append"
+    printf 'README replacement\n' > "$test_source/dot_ruler/overrides/$name/README.md.replace"
+    printf 'README addition\n' > "$test_source/dot_ruler/overrides/$name/README.md.append"
+    printf 'new notes\n' > "$test_source/dot_ruler/overrides/$name/NOTES.md.append"
+    printf 'new custom file\n' > "$test_source/dot_ruler/overrides/$name/CUSTOM.md.replace"
+done
+printf 'README replacement\n\nREADME addition\n' > "$test_root/expected-readme"
 export XDG_CACHE_HOME="$test_home/.cache"
 fake_bin="$test_root/bin"
 mkdir -p "$fake_bin" "$test_home/homebrew/bin"
 ln -s "$repo_dir/node_modules/.bin/ruler" "$fake_bin/ruler"
 printf '#!/bin/sh\nexit 0\n' > "$test_home/homebrew/bin/brew"
-cat > "$fake_bin/uv" <<'UV'
-#!/bin/bash
-set -euo pipefail
-printf '%s %s\n' "$PWD" "$*" >> "$HOME/setup.log"
-if [[ $1 == venv ]]; then
-    mkdir -p "$2/bin"
-    printf '#!/bin/sh\nexit 0\n' > "$2/bin/python"
-    chmod +x "$2/bin/python"
-fi
-UV
-chmod +x "$fake_bin/uv" "$test_home/homebrew/bin/brew"
+chmod +x "$test_home/homebrew/bin/brew"
 export PATH="$fake_bin:$PATH"
 
 run_sync() {
@@ -75,19 +76,50 @@ grep -Fxq native "$test_home/.agents/skills/native/SKILL.md"
 sed -n '/^# AGENTS.md$/,$p' "$test_home/AGENTS.md" > "$test_root/generated"
 cmp "$repo_dir/home/dot_ruler/AGENTS.md" "$test_root/generated"
 test "$(grep -c '^# AGENTS.md$' "$test_home/AGENTS.md")" -eq 1
-grep -Fxq "$test_home venv .ruler/.venv" "$test_home/setup.log"
-grep -Fxq "$test_home pip install --python .ruler/.venv/bin/python pyyaml" "$test_home/setup.log"
+grep -Fxq "$test_home" "$test_home/setup.log"
+for name in okf-generate okf-consume; do
+    grep -Fxq 'version 1' "$test_home/.ruler/skills/$name/SKILL.md"
+    tail -n 1 "$test_home/.ruler/skills/$name/SKILL.md" | cmp "$test_home/.ruler/overrides/$name/SKILL.md.append" -
+    cmp "$test_root/expected-readme" "$test_home/.ruler/skills/$name/README.md"
+    grep -Fxq 'new notes' "$test_home/.ruler/skills/$name/NOTES.md"
+    cmp "$test_home/.ruler/overrides/$name/CUSTOM.md.replace" "$test_home/.ruler/skills/$name/CUSTOM.md"
+    test ! -e "$test_home/.ruler/skills/$name/SKILL.md.append"
+    test ! -e "$test_home/.ruler/skills/$name/README.md.replace"
+done
 
-# 매번 브랜치를 갱신하고 재실행은 기존 가상환경을 사용합니다.
+# 원문을 갱신한 뒤 추가·교체 내용을 중복 없이 적용합니다.
 advance_skills_remote "$remote" pstack
+for name in okf-generate okf-consume; do
+    printf 'updated upstream instructions\n' >> "$test_root/upstream/open-knowledge-format/skills/$name/SKILL.md"
+    printf 'updated upstream README\n' >> "$test_root/upstream/open-knowledge-format/skills/$name/README.md"
+done
+git -C "$test_root/upstream/open-knowledge-format" commit --quiet -am 'Update OKF instructions'
 run_sync
 for tool in .ruler .claude .agents .kiro; do
     test -f "$test_home/$tool/skills/pstack/new.md"
     test ! -e "$test_home/$tool/skills/pstack/retired"
+    for name in okf-generate okf-consume; do
+        grep -Fxq 'updated upstream instructions' "$test_home/$tool/skills/$name/SKILL.md"
+        test "$(grep -Fxc 'skill addition' "$test_home/$tool/skills/$name/SKILL.md")" -eq 1
+        cmp "$test_root/expected-readme" "$test_home/$tool/skills/$name/README.md"
+        test "$(grep -Fxc 'new notes' "$test_home/$tool/skills/$name/NOTES.md")" -eq 1
+        cmp "$test_home/.ruler/overrides/$name/CUSTOM.md.replace" "$test_home/$tool/skills/$name/CUSTOM.md"
+    done
 done
-test "$(grep -c ' venv ' "$test_home/setup.log")" -eq 1
-test "$(grep -c ' pip install ' "$test_home/setup.log")" -eq 2
+test "$(grep -Fxc "$test_home" "$test_home/setup.log")" -eq 2
 grep -Fxq native "$test_home/.agents/skills/native/SKILL.md"
+
+# 추가·교체 대상이 디렉터리이면 기존 배포본을 보존합니다.
+cp -R "$test_home/.agents/skills" "$test_root/before-override-failure"
+for operation in replace append; do
+    printf 'invalid override\n' > "$test_home/.ruler/overrides/okf-consume/support.$operation"
+    if run_sync > "$test_root/expected-failure.log" 2>&1; then
+        echo "[test][error] 디렉터리에 $operation 요청이 성공했습니다." >&2
+        exit 1
+    fi
+    diff -r "$test_root/before-override-failure" "$test_home/.agents/skills"
+    rm "$test_home/.ruler/overrides/okf-consume/support.$operation"
+done
 
 # 같은 id의 URL을 바꾸면 기존 캐시도 새 원격에서 갱신합니다.
 cp "$test_home/.ruler/scripts/skills.yaml" "$test_root/original-skills.yaml"

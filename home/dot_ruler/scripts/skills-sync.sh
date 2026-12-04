@@ -3,6 +3,7 @@ set -euo pipefail
 
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 destination="$HOME/.ruler/skills"
+overrides="$HOME/.ruler/overrides"
 upstream="${XDG_CACHE_HOME:-$HOME/.cache}/ruler/upstream"
 export PATH="$HOME/.local/bin:$PATH"
 
@@ -29,6 +30,17 @@ while IFS= read -r source; do
         rm -rf "${destination:?}/${name:?}"
         mkdir -p "$destination/$name"
         cp -Rp "$clone/$source_path/." "$destination/$name/"
+        for override in "$overrides/$name"/*.replace "$overrides/$name"/*.append; do
+            [[ -f $override ]] || continue
+            filename=${override##*/}
+            target="$destination/$name/${filename%.*}"
+            if [[ $override == *.replace ]]; then
+                cat "$override" > "$target"
+            else
+                printf '\n' >> "$target"
+                cat "$override" >> "$target"
+            fi
+        done
     done <<< "$entries"
 
     setup=$(yq -r '.setup // ""' <<< "$source")
