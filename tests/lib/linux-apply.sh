@@ -26,18 +26,6 @@ linux_apply_dotfiles() {
     fi
     ln -s "$real_ruler" "$fake_bin/ruler"
 
-    # 환경 준비 명령은 격리 테스트에서 기록하고 설치 네트워크는 사용하지 않습니다.
-    cat > "$HOME/.local/bin/uv" <<'EOF_UV'
-#!/bin/bash
-set -euo pipefail
-if [[ ${1:-} == venv ]]; then
-    mkdir -p "$2/bin"
-    printf '#!/bin/sh\nexit 0\n' > "$2/bin/python"
-    chmod +x "$2/bin/python"
-fi
-EOF_UV
-    chmod +x "$HOME/.local/bin/uv"
-
     cat > "$fake_bin/curl" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -82,7 +70,7 @@ esac
 exit 0
 EOF
     chmod +x "$HOME/.local/bin/dotfiles-test-tool"
-    for tool in claude codex copilot agy hermes kimi kiro-cli omp doppler codegraph; do
+    for tool in claude codex copilot agy hermes kimi kiro-cli omp doppler codegraph uv; do
         ln -sf dotfiles-test-tool "$HOME/.local/bin/$tool"
     done
 

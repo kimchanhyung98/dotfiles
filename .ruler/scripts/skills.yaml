@@ -13,7 +13,3 @@
       name: okf-generate
     - path: skills/okf-consume
       name: okf-consume
-  # 프로젝트 루트에서 동기화할 때마다 실행합니다.
-  setup: |
-    test -x .ruler/.venv/bin/python || uv venv .ruler/.venv
-    uv pip install --python .ruler/.venv/bin/python pyyaml

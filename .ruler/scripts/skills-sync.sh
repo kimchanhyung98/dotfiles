@@ -4,6 +4,7 @@ set -euo pipefail
 scripts=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 repo=$(cd "$scripts/../.." && pwd -P)
 destination="$repo/.ruler/skills"
+overrides="$repo/.ruler/overrides"
 
 mkdir -p "$repo/.temp/upstream" "$destination"
 sources=$(yq -o=json -I=0 '.[]' "$scripts/skills.yaml")
@@ -35,6 +36,22 @@ while IFS= read -r source; do
                 cp -Rp "$entry" "$destination/$name/$relative"
             fi
         done < <(find "$clone/$source_path" \( -type f -o -type l \) -print0)
+        for override in "$overrides/$name"/*.replace "$overrides/$name"/*.append; do
+            [[ -f $override ]] || continue
+            filename=${override##*/}
+            target="$destination/$name/${filename%.*}"
+            git -C "$repo" check-ignore -q -- "$target" || continue
+            if [[ -L $target ]]; then
+                echo "[skills-sync][error] override target is a symlink: $target" >&2
+                exit 1
+            fi
+            if [[ $override == *.replace ]]; then
+                cat "$override" > "$target"
+            else
+                printf '\n' >> "$target"
+                cat "$override" >> "$target"
+            fi
+        done
     done <<< "$entries"
 
     setup=$(yq -r '.setup // ""' <<< "$source")

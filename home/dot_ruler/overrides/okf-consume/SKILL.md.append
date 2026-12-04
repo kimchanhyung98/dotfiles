@@ -1,0 +1,4 @@
+## Python environment
+
+Reuse an existing Python environment when possible.
+If the required runtime or dependencies are missing, install them before running the script.
