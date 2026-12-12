@@ -16,7 +16,7 @@
 
 - id: claude-quickstarts
   url: https://github.com/anthropics/claude-quickstarts.git
-  branch: main
+  commit: e8af19b80b483eb805b54e1559a3498a32006535
   skills:
     - path: managed-agents/knowledge-wiki
       name: knowledge-wiki

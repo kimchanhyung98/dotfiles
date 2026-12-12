@@ -12,7 +12,7 @@
 | Pstack | `cursor/plugins`, `skills.yaml`에 지정한 커밋 | `pstack` 전체 | `pstack` |
 | OKF | `open-knowledge-format/open-knowledge-format`, `main` | `skills/okf-generate` | `okf-generate` |
 | OKF | 같은 저장소 | `skills/okf-consume` | `okf-consume` |
-| Knowledge Wiki | `anthropics/claude-quickstarts`, `main` | `managed-agents/knowledge-wiki` | `knowledge-wiki` |
+| Knowledge Wiki | `anthropics/claude-quickstarts`, `skills.yaml`에 지정한 커밋 | `managed-agents/knowledge-wiki` | `knowledge-wiki` |
 
 `knowledge-wiki`는 노트북과 스크립트를 원본 디렉터리 구조로 배포한다.
 `knowledge-wiki/SKILL.md.prefix`로 원본 앞에 스킬 이름과 설명을 추가한다.
@@ -58,10 +58,10 @@ YAML에는 `id`, `url`, `skills`와 원본 버전을 지정하는 `branch` 또�
 ## 동기화와 배포
 
 브랜치를 지정한 원본은 처음에 얕은 복제로 받고 이후에는 `pull --ff-only`로 갱신한다.
-Pstack은 요청에 따라 하위 스킬의 지침을 자동으로 읽으므로 검토한 커밋의 40자리 SHA로 버전을 고정한다.
+Pstack과 Knowledge Wiki는 검토하지 않은 지침이나 스크립트가 자동으로 배포되지 않도록 원본 커밋의 40자리 SHA로 버전을 고정한다.
 동기화할 때마다 해당 커밋을 원격 캐시의 `<id>.git`에 가져오고 `git archive`로 지정한 경로만 추출한다.
 커밋을 가져오거나 추출하지 못하면 배포를 중단한다.
-Pstack을 갱신하려면 원본 변경을 검토한 뒤 프로젝트와 홈의 `skills.yaml`에서 `commit`을 같은 SHA로 변경한다.
+고정한 스킬을 갱신하려면 원본 변경을 검토한 뒤 프로젝트와 홈의 `skills.yaml`에서 해당 원본의 `commit`을 같은 SHA로 변경한다.
 필요한 원본을 복사하고 준비 명령을 마친 뒤 Ruler를 실행한다.
 준비 명령이 실패하면 Ruler 단계로 진행하지 않는다.
 

@@ -46,10 +46,13 @@ configure_skills_remotes() {
     done <<< "$sources"
 }
 
-pin_fixture_pstack() {
-    local commit
-    commit=$(git -C "$1" rev-parse HEAD)
-    COMMIT="$commit" yq -i '(.[] | select(.id == "cursor-plugins")).commit = strenv(COMMIT)' "$2"
+pin_fixture_commits() {
+    local remote_root=$1 manifest=$2 ids id commit
+    ids=$(yq -r '.[] | select(has("commit")) | .id' "$manifest")
+    while IFS= read -r id; do
+        commit=$(git -C "$remote_root/$id" rev-parse HEAD)
+        ID="$id" COMMIT="$commit" yq -i '(.[] | select(.id == strenv(ID))).commit = strenv(COMMIT)' "$manifest"
+    done <<< "$ids"
 }
 
 advance_skills_remote() {

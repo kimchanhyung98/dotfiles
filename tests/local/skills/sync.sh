@@ -17,8 +17,10 @@ git -C "$okf_remote" commit --quiet -m 'Use a mixed-case skill entry'
 configure_chezmoi_test_home "$test_home"
 test_source="$test_home/.local/share/chezmoi-test"
 cmp "$repo_dir/.ruler/scripts/skills.yaml" "$test_source/dot_ruler/scripts/skills.yaml"
-yq -e '.[] | select(.id == "cursor-plugins") | .commit | test("^[0-9a-f]{40}$")' "$test_source/dot_ruler/scripts/skills.yaml" >/dev/null
-pin_fixture_pstack "$remote" "$test_source/dot_ruler/scripts/skills.yaml"
+for id in cursor-plugins claude-quickstarts; do
+    ID="$id" yq -e '.[] | select(.id == strenv(ID)) | .commit | test("^[0-9a-f]{40}$")' "$test_source/dot_ruler/scripts/skills.yaml" >/dev/null
+done
+pin_fixture_commits "$test_root/upstream" "$test_source/dot_ruler/scripts/skills.yaml"
 yq -i '.[1].setup = "pwd >> setup.log"' "$test_source/dot_ruler/scripts/skills.yaml"
 for name in okf-generate okf-consume; do
     mkdir -p "$test_source/dot_ruler/overrides/$name"
@@ -86,7 +88,7 @@ project="$test_root/project"
 git init --quiet "$project"
 mkdir -p "$project/.ruler/skills/okf-consume"
 cp -R "$repo_dir/.ruler"/{scripts,overrides,AGENTS.md,ruler.toml} "$project/.ruler/"
-pin_fixture_pstack "$remote" "$project/.ruler/scripts/skills.yaml"
+pin_fixture_commits "$test_root/upstream" "$project/.ruler/scripts/skills.yaml"
 cp "$repo_dir/.ruler/skills/.gitignore" "$project/.ruler/skills/"
 ln -s "$repo_dir/node_modules" "$project/node_modules"
 printf 'local skill\n' > "$project/.ruler/skills/okf-consume/SKILL.md"
@@ -128,11 +130,14 @@ done
 
 # 원격 브랜치가 바뀌어도 프로젝트와 홈은 지정한 커밋만 배포한다.
 advance_skills_remote "$remote" pstack
+printf 'updated wiki instructions\n' >> "$wiki_source/skill.md"
+git -C "$wiki_source" commit --quiet -am 'Update wiki fixture'
 run_sync
 HOME="$test_home" bash "$project/.ruler/scripts/skills-sync.sh" > "$test_root/project.log" 2>&1 || { cat "$test_root/project.log"; exit 1; }
 for root in "$project" "$test_home"; do
     test ! -e "$root/.agents/skills/pstack/new.md"
     grep -Fxq 'version 1' "$root/.agents/skills/pstack/skills/fixture/SKILL.md"
+    cmp "$test_root/wiki-entry" "$root/.agents/skills/knowledge-wiki/SKILL.md"
 done
 
 manifest="$test_home/.ruler/scripts/skills.yaml"
@@ -145,7 +150,8 @@ grep -Fq 'invalid commit for cursor-plugins' "$test_root/expected-failure.log"
 test ! -e "$test_home/.ruler/skills/pstack/new.md"
 
 # 고정 커밋과 브랜치 원문을 갱신한 뒤 추가·교체 내용을 중복 없이 적용한다.
-pin_fixture_pstack "$remote" "$manifest"
+pin_fixture_commits "$test_root/upstream" "$manifest"
+cat "$test_source/dot_ruler/overrides/knowledge-wiki/SKILL.md.prefix" "$wiki_source/skill.md" > "$test_root/wiki-entry"
 for entry in okf-generate/Skill.MD okf-consume/SKILL.md; do
     printf 'updated upstream instructions\n' >> "$okf_remote/skills/$entry"
     printf 'updated upstream README\n' >> "$okf_remote/skills/${entry%/*}/README.md"
