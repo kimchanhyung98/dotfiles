@@ -3,7 +3,7 @@
 configure_skills_remotes() {
     local remote_root=$1
     local manifest=$2
-    local source id url ref kind remote entry path name sources entries
+    local source id url remote entry path name sources entries
     export GIT_CONFIG_NOSYSTEM=1
     export GIT_CONFIG_GLOBAL="${remote_root}.gitconfig"
     export GIT_ALLOW_PROTOCOL=file
@@ -14,8 +14,6 @@ configure_skills_remotes() {
     while IFS= read -r source; do
         id=$(yq -r '.id' <<< "$source")
         url=$(yq -r '.url' <<< "$source")
-        ref=$(yq -r '.branch // .tag' <<< "$source")
-        kind=$(yq -r 'has("branch")' <<< "$source")
         remote="$remote_root/$id"
         git config --global "url.file://$remote.insteadOf" "$url"
         git init --quiet -b "$(yq -r '.branch // "main"' <<< "$source")" "$remote"
@@ -23,14 +21,19 @@ configure_skills_remotes() {
         while IFS= read -r entry; do
             path=$(yq -r '.path' <<< "$entry")
             name=$(yq -r '.name' <<< "$entry")
-            if [[ $name == pstack ]]; then
-                mkdir -p "$remote/$path/skills/fixture"
-                printf '%s\n' '---' 'name: fixture' 'description: fixture' '---' 'version 1' > "$remote/$path/skills/fixture/SKILL.md"
-            fi
             mkdir -p "$remote/$path/support" "$remote/$path/retired"
-            if [[ $name != pstack ]]; then
-                printf '%s\n' '---' "name: $name" 'description: fixture' '---' 'version 1' > "$remote/$path/SKILL.md"
-            fi
+            case "$name" in
+                pstack)
+                    mkdir -p "$remote/$path/skills/fixture"
+                    printf '%s\n' '---' 'name: fixture' 'description: fixture' '---' 'version 1' > "$remote/$path/skills/fixture/SKILL.md"
+                    ;;
+                knowledge-wiki)
+                    printf '# Knowledge wiki quickstart\n' > "$remote/$path/skill.md"
+                    ;;
+                *)
+                    printf '%s\n' '---' "name: $name" 'description: fixture' '---' 'version 1' > "$remote/$path/SKILL.md"
+                    ;;
+            esac
             printf '#!/bin/sh\nexit 0\n' > "$remote/$path/support/run.sh"
             chmod +x "$remote/$path/support/run.sh"
             printf 'fixture license\n' > "$remote/$path/LICENSE"
@@ -40,12 +43,16 @@ configure_skills_remotes() {
         printf 'unselected file\n' > "$remote/unselected.txt"
         git -C "$remote" add .
         git -C "$remote" commit --quiet -m 'First skills fixture'
-        if [[ $kind == false ]]; then
-            git -C "$remote" tag "$ref"
-            printf 'unreleased change\n' >> "$remote/$path/SKILL.md"
-            git -C "$remote" commit --quiet -am 'Later branch commit'
-        fi
     done <<< "$sources"
+}
+
+pin_fixture_commits() {
+    local remote_root=$1 manifest=$2 ids id commit
+    ids=$(yq -r '.[] | select(has("commit")) | .id' "$manifest")
+    while IFS= read -r id; do
+        commit=$(git -C "$remote_root/$id" rev-parse HEAD)
+        ID="$id" COMMIT="$commit" yq -i '(.[] | select(.id == strenv(ID))).commit = strenv(COMMIT)' "$manifest"
+    done <<< "$ids"
 }
 
 advance_skills_remote() {

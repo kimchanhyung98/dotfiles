@@ -6,7 +6,7 @@ if [[ -e $HOME/.skills || -L $HOME/.skills ]]; then
     rm -r "$HOME/.skills"
 fi
 
-for tool in .claude .agents .kiro; do
+for tool in .claude .agents .codex .kiro; do
     target="$HOME/$tool/skills"
     if [[ -L $target ]]; then
         rm "$target"

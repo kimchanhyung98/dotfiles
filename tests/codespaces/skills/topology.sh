@@ -18,8 +18,8 @@ test "$(readlink -f "$HOME/.kiro/steering/AGENTS.md")" = "$HOME/AGENTS.md"
 test "$(readlink -f "$HOME/.omp/agent/AGENTS.md")" = "$HOME/AGENTS.md"
 
 for tool in .claude .agents .kiro; do
-    for name in pstack okf-generate okf-consume; do
+    for name in pstack okf-generate okf-consume knowledge-wiki; do
         diff -r "$HOME/.ruler/skills/$name" "$HOME/$tool/skills/$name"
     done
 done
-test ! -e "$HOME/.ruler/skills/pstack/SKILL.md"
+cmp "$HOME/.ruler/overrides/pstack/SKILL.md.replace" "$HOME/.ruler/skills/pstack/SKILL.md"

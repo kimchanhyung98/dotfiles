@@ -80,7 +80,7 @@ fi
 # CodeGraph MCP (Claude)
 # - Claude Code용 로컬 코드 인텔리전스 서버 등록 (Codex는 config.toml로 선언적 관리)
 if command -v claude &>/dev/null && command -v codegraph &>/dev/null; then
-    if ! claude mcp list 2>/dev/null | grep -q "codegraph"; then
+    if ! claude mcp list 2>/dev/null | grep "codegraph" >/dev/null; then
         echo "[ai-tools][codegraph-mcp] adding"
         claude mcp add-json codegraph --scope user '{"type":"stdio","command":"codegraph","args":["serve","--mcp"]}' || echo "[ai-tools][warning] CodeGraph MCP addition failed"
     else
@@ -179,7 +179,7 @@ fi
 
 # omp kiro provider (fallback 체인이 kiro/* 모델을 참조한다)
 if command -v omp &>/dev/null; then
-    if omp plugin list 2>/dev/null | grep -q 'pi-provider-kiro'; then
+    if omp plugin list 2>/dev/null | grep 'pi-provider-kiro' >/dev/null; then
         echo "[ai-tools][omp] pi-provider-kiro already installed"
     else
         echo "[ai-tools][omp] installing pi-provider-kiro"
