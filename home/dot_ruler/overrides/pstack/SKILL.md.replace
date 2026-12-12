@@ -1,57 +1,61 @@
 ---
 name: pstack
-description: Route tasks to bundled pstack skills. Use before following a pstack skill, when pstack or poteto-mode is named, for multi-file changes, API or architecture decisions, unknown-cause bugs, performance work, code explanations, change-impact reviews, or plain-language rewrites and prose cleanup. Select the matching skill from the user's request without requiring a command. Skip obvious small edits unless a matching pstack skill is requested.
+description: >-
+  Route tasks to bundled pstack skills.
+  Use before following a pstack skill, when pstack or poteto-mode is named, for multi-file changes, API or architecture decisions, unknown-cause bugs, performance work, code explanations, change-impact reviews, or plain-language rewrites and prose cleanup.
+  Select the matching skill from the user's request without requiring a command.
+  Skip obvious small edits unless a matching pstack skill is requested.
 ---
 
 # pstack
 
-This folder contains the `pstack` workflows from `cursor/plugins`.
-`<pstack>` means the directory containing this file, wherever the host installed it.
-Use the bundled files and the current session's tools.
-System, project, and user instructions take precedence over pstack, including the requested scope and permissions.
+이 디렉터리에는 `cursor/plugins`의 `pstack` 작업 절차가 들어 있다.
+`<pstack>`은 도구별 설치 위치와 관계없이 이 파일이 있는 디렉터리를 가리킨다.
+함께 설치된 파일과 현재 세션에서 사용할 수 있는 도구를 사용한다.
+작업 범위와 권한을 포함한 시스템·프로젝트·사용자 지침을 pstack 지침보다 우선한다.
 
-## Select and use a skill
+## 스킬 선택과 실행
 
-1. If the user or parent agent already selected a skill, keep that choice and the assigned task.
-   Otherwise, match the request to the descriptions in `<pstack>/skills/*/SKILL.md` or the "Pick a skill" table in `<pstack>/skills/poteto-help/SKILL.md`.
-   Examples: runtime explanations use `how`, design rationale uses `why`, change-impact reviews use `blast-radius`, and plain-language rewrites use `bro`.
-2. Use `poteto-mode` when no narrower skill fits a multi-file change, public API change, architecture decision, unknown-cause bug, or performance task.
-   Handle small tasks directly when no skill fits.
-3. Apply the host guidance below, then read the selected `<pstack>/skills/<name>/SKILL.md` in full and follow it.
-   Respect that skill's scope and explicit-request conditions.
-   Resolve its relative links from its own directory, and read other pstack skills when the workflow needs them.
+1. 사용자나 상위 에이전트가 스킬을 지정했다면 해당 스킬과 배정된 작업을 유지한다.
+   지정하지 않았다면 `<pstack>/skills/*/SKILL.md`의 설명이나 `<pstack>/skills/poteto-help/SKILL.md`의 “Pick a skill” 표에서 요청에 맞는 스킬을 찾는다.
+   실행 과정 설명에는 `how`, 설계 이유 설명에는 `why`, 변경 영향 검토에는 `blast-radius`, 쉬운 문장으로 고쳐 쓰기에는 `bro`를 사용한다.
+2. 여러 파일의 변경, 공개 API나 아키텍처 결정, 원인이 불분명한 버그, 성능 작업에 더 구체적인 스킬이 없으면 `poteto-mode`를 사용한다.
+   적합한 스킬이 없는 간단한 작업은 직접 처리한다.
+3. 아래의 도구별 지침을 적용한 뒤 선택한 `<pstack>/skills/<name>/SKILL.md` 전체를 읽고 따른다.
+   해당 스킬의 적용 범위와 명시적 요청이 필요한 조건을 지킨다.
+   상대 경로는 해당 스킬의 디렉터리를 기준으로 해석하고, 작업에 필요한 다른 pstack 스킬도 읽는다.
 
-Treat references such as `/how`, `/pstack:how`, or "the how skill" as requests to read the corresponding skill file.
-The user does not need to type a command, and the host does not need to register nested skills or plugin commands for this routing to work.
+`/how`, `/pstack:how`, “how 스킬” 같은 표현은 해당 스킬 파일을 읽어 달라는 요청으로 해석한다.
+사용자가 명령을 입력하거나 도구에 하위 스킬과 플러그인 명령을 별도로 등록하지 않아도 요청 내용으로 스킬을 선택한다.
 
-The routing criteria are adapted from `plugins/pstack/hooks/session-start-context.md` in `michael-denyer/pstack-claude` (MIT).
+선택 기준은 `michael-denyer/pstack-claude`의 `plugins/pstack/hooks/session-start-context.md`(MIT)를 바탕으로 작성했다.
 
-## Adapt to the host
+## 도구별 실행 지침
 
-- In Claude Code, read `<pstack>/docs/harness/claude-code.md` once in this context before following a workflow.
-  Apply its mappings with this file's routing and delegation rules taking precedence over plugin-specific instructions.
-- In Codex, Kiro, and other hosts, map the workflow's operations to the tools actually available in the session.
-  Cursor or Claude tool names, agent types, and argument names are not portable API contracts.
-  Use only fields and values accepted by the current tool schema.
-- Honor supported user model choices and check model and effort values against the current session's allowed values.
-  If a workflow's default model is unavailable, inherit the session model and state the substitution.
-  If a step requires a different model or vendor that is unavailable, report that step as unsupported instead of presenting a same-model run as independent review.
-- Resolve configuration and transcript paths for the current host before using them.
-  A Cursor path in an upstream skill does not authorize writing another host's settings or creating Cursor configuration in that host.
-- When a required capability is unavailable, continue independent work and report the blocked step and any dependent work.
-  The Benny workflows under `<pstack>/automations/benny/skills/` require Cursor Automations; do not run them on other hosts.
+- Claude Code에서는 작업 절차를 실행하기 전에 현재 대화에서 한 번만 `<pstack>/docs/harness/claude-code.md`를 읽는다.
+  해당 문서의 도구 대응표를 사용하되, 스킬 선택과 위임은 이 파일의 지침을 플러그인 전용 지침보다 우선한다.
+- Codex, Kiro 등에서는 각 단계를 현재 세션의 도구에 맞춰 실행한다.
+  Cursor나 Claude의 도구 이름, 에이전트 유형, 인수 이름은 도구마다 다를 수 있다.
+  현재 도구가 지원하는 필드와 값만 사용한다.
+- 사용자가 지정한 모델과 추론 수준을 현재 세션에서 지원하는지 확인하고, 지원하면 그대로 사용한다.
+  절차의 기본 모델을 사용할 수 없으면 현재 세션의 모델을 사용하고 대체 사실을 알린다.
+  다른 모델이나 공급자가 필수인 단계에서 이를 사용할 수 없으면 해당 제약을 알리고, 같은 모델로 수행한 검토를 독립 검토로 보고하지 않는다.
+- 설정과 대화 기록의 경로는 현재 도구를 기준으로 확인한다.
+  원본 스킬에 Cursor 경로가 있어도 다른 도구의 설정을 수정하거나 해당 환경에 Cursor 설정을 만들 권한이 생기지 않는다.
+- 필요한 기능이 없으면 독립적으로 진행할 수 있는 작업을 계속하고, 중단된 단계와 그 영향을 받는 작업을 알린다.
+  `<pstack>/automations/benny/skills/`의 Benny 작업에는 Cursor Automations가 필요하므로 다른 도구에서는 실행하지 않는다.
 
-## Delegate with the same context
+## 하위 에이전트에 작업 위임
 
-When the selected workflow needs delegation and the session permits it, use a registered agent type or the host's general-purpose equivalent.
-For pstack roles such as `poteto-agent` or `comment-sicko`, give the child the absolute path of `<pstack>/agents/<name>.md` and instruct it to read the role definition.
-Every child brief must also include:
+작업 절차에 위임이 필요하고 현재 세션에서 허용하면 등록된 에이전트 유형이나 같은 역할을 수행할 수 있는 범용 에이전트를 사용한다.
+`poteto-agent`, `comment-sicko` 같은 pstack 역할을 맡길 때는 `<pstack>/agents/<name>.md`의 절대 경로를 전달하고 역할 정의를 읽도록 한다.
+하위 에이전트에는 다음 정보도 전달한다.
 
-- The assigned task, its scope, and applicable user constraints.
-- The absolute path of this `SKILL.md`, with instructions to read it for host compatibility before following the workflow and to keep the parent's selected task rather than restart routing.
-- The absolute path of the selected workflow file; for `poteto-agent`, also include `<pstack>/skills/poteto-mode/SKILL.md`.
+- 배정된 작업, 범위, 사용자가 지정한 제약 조건
+- 이 `SKILL.md`의 절대 경로와 도구별 지침을 읽고 상위 에이전트가 선택한 작업을 그대로 수행하라는 지시
+- 선택한 스킬 파일의 절대 경로와 `poteto-agent`에 필요한 `<pstack>/skills/poteto-mode/SKILL.md`의 절대 경로
 
-Pass supported model and effort options on the host's tool call, not just in the brief.
-If delegation is unavailable, perform suitable work in the current agent and identify any independent-review requirement that remains unmet.
+지원하는 모델과 추론 수준은 에이전트 호출 인수에도 지정한다.
+위임할 수 없으면 현재 에이전트가 수행할 수 있는 작업을 진행하고 충족하지 못한 독립 검토 요건을 알린다.
 
-The next skills sync replaces this folder, so save task outputs outside it.
+다음 스킬 동기화 때 이 디렉터리의 내용이 교체되므로 결과물은 디렉터리 밖에 저장한다.
