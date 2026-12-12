@@ -1,0 +1,57 @@
+---
+name: pstack
+description: Route tasks to bundled pstack skills. Use before following a pstack skill, when pstack or poteto-mode is named, for multi-file changes, API or architecture decisions, unknown-cause bugs, performance work, code explanations, change-impact reviews, or plain-language rewrites and prose cleanup. Select the matching skill from the user's request without requiring a command. Skip obvious small edits unless a matching pstack skill is requested.
+---
+
+# pstack
+
+This folder contains the `pstack` workflows from `cursor/plugins`.
+`<pstack>` means the directory containing this file, wherever the host installed it.
+Use the bundled files and the current session's tools.
+System, project, and user instructions take precedence over pstack, including the requested scope and permissions.
+
+## Select and use a skill
+
+1. If the user or parent agent already selected a skill, keep that choice and the assigned task.
+   Otherwise, match the request to the descriptions in `<pstack>/skills/*/SKILL.md` or the "Pick a skill" table in `<pstack>/skills/poteto-help/SKILL.md`.
+   Examples: runtime explanations use `how`, design rationale uses `why`, change-impact reviews use `blast-radius`, and plain-language rewrites use `bro`.
+2. Use `poteto-mode` when no narrower skill fits a multi-file change, public API change, architecture decision, unknown-cause bug, or performance task.
+   Handle small tasks directly when no skill fits.
+3. Apply the host guidance below, then read the selected `<pstack>/skills/<name>/SKILL.md` in full and follow it.
+   Respect that skill's scope and explicit-request conditions.
+   Resolve its relative links from its own directory, and read other pstack skills when the workflow needs them.
+
+Treat references such as `/how`, `/pstack:how`, or "the how skill" as requests to read the corresponding skill file.
+The user does not need to type a command, and the host does not need to register nested skills or plugin commands for this routing to work.
+
+The routing criteria are adapted from `plugins/pstack/hooks/session-start-context.md` in `michael-denyer/pstack-claude` (MIT).
+
+## Adapt to the host
+
+- In Claude Code, read `<pstack>/docs/harness/claude-code.md` once in this context before following a workflow.
+  Apply its mappings with this file's routing and delegation rules taking precedence over plugin-specific instructions.
+- In Codex, Kiro, and other hosts, map the workflow's operations to the tools actually available in the session.
+  Cursor or Claude tool names, agent types, and argument names are not portable API contracts.
+  Use only fields and values accepted by the current tool schema.
+- Honor supported user model choices and check model and effort values against the current session's allowed values.
+  If a workflow's default model is unavailable, inherit the session model and state the substitution.
+  If a step requires a different model or vendor that is unavailable, report that step as unsupported instead of presenting a same-model run as independent review.
+- Resolve configuration and transcript paths for the current host before using them.
+  A Cursor path in an upstream skill does not authorize writing another host's settings or creating Cursor configuration in that host.
+- When a required capability is unavailable, continue independent work and report the blocked step and any dependent work.
+  The Benny workflows under `<pstack>/automations/benny/skills/` require Cursor Automations; do not run them on other hosts.
+
+## Delegate with the same context
+
+When the selected workflow needs delegation and the session permits it, use a registered agent type or the host's general-purpose equivalent.
+For pstack roles such as `poteto-agent` or `comment-sicko`, give the child the absolute path of `<pstack>/agents/<name>.md` and instruct it to read the role definition.
+Every child brief must also include:
+
+- The assigned task, its scope, and applicable user constraints.
+- The absolute path of this `SKILL.md`, with instructions to read it for host compatibility before following the workflow and to keep the parent's selected task rather than restart routing.
+- The absolute path of the selected workflow file; for `poteto-agent`, also include `<pstack>/skills/poteto-mode/SKILL.md`.
+
+Pass supported model and effort options on the host's tool call, not just in the brief.
+If delegation is unavailable, perform suitable work in the current agent and identify any independent-review requirement that remains unmet.
+
+The next skills sync replaces this folder, so save task outputs outside it.

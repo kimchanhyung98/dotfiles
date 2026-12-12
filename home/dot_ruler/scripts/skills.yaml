@@ -13,3 +13,10 @@
       name: okf-generate
     - path: skills/okf-consume
       name: okf-consume
+
+- id: claude-quickstarts
+  url: https://github.com/anthropics/claude-quickstarts.git
+  branch: main
+  skills:
+    - path: managed-agents/knowledge-wiki
+      name: knowledge-wiki

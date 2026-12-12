@@ -63,7 +63,7 @@ run_chezmoi "$test_home" execute-template < "$repo_dir/home/.chezmoiscripts/run_
 HOME="$test_home" bash "$test_root/hook.sh" > "$test_root/hook.log" 2>&1 || { cat "$test_root/hook.log"; exit 1; }
 test "$(readlink "$test_home/.skills")" = .ruler/skills
 test ! -e "$test_home/.ruler/skills/old"
-test ! -e "$test_home/.ruler/skills/pstack/SKILL.md"
+cmp "$test_home/.ruler/overrides/pstack/SKILL.md.replace" "$test_home/.ruler/skills/pstack/SKILL.md"
 for tool in .claude .agents .kiro; do
     test -d "$test_home/$tool/skills"
     test ! -L "$test_home/$tool/skills"

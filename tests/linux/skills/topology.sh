@@ -22,4 +22,4 @@ for tool in .claude .agents .kiro; do
         diff -r "$HOME/.ruler/skills/$name" "$HOME/$tool/skills/$name"
     done
 done
-test ! -e "$HOME/.ruler/skills/pstack/SKILL.md"
+cmp "$HOME/.ruler/overrides/pstack/SKILL.md.replace" "$HOME/.ruler/skills/pstack/SKILL.md"
