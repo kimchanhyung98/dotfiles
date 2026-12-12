@@ -12,12 +12,32 @@
 | Pstack | `cursor/plugins`, `main` | `pstack` 전체 | `pstack` |
 | OKF | `open-knowledge-format/open-knowledge-format`, `main` | `skills/okf-generate` | `okf-generate` |
 | OKF | 같은 저장소 | `skills/okf-consume` | `okf-consume` |
+| Knowledge Wiki | `anthropics/claude-quickstarts`, `main` | `managed-agents/knowledge-wiki` | `knowledge-wiki` |
 
-Pstack에는 임의의 루트 `SKILL.md`를 추가하지 않는다.
-스킬의 추가·교체 파일은 프로젝트의 `.ruler/overrides/<설치 이름>/`와 홈 배포 원본의 `home/dot_ruler/overrides/<설치 이름>/`에서 관리한다.
-원본 복사 후 `<파일명>.replace`로 해당 파일 전체 내용을 교체하고, `<파일명>.append`의 내용을 끝에 추가한다.
-기존 Matt Pocock 묶음과 `i-have-adhd`는 현재 설치 목록·배포 원본에 포함하지 않는다.
-기존 머신에 남은 사용자 원본을 일괄 삭제하는 동작은 별개이며 이 동기화가 수행하지 않는다.
+`knowledge-wiki`는 노트북과 스크립트를 원본 디렉터리 구조로 배포한다.
+`knowledge-wiki/SKILL.md.prefix`로 원본 앞에 스킬 이름과 설명을 추가한다.
+노트북과 스크립트는 `knowledge-wiki/` 안에서 바로 실행할 수 있다.
+위키를 실제로 생성할 때는 Anthropic Managed Agents 인증이 필요하다.
+
+Pstack 루트의 `SKILL.md`는 `pstack/SKILL.md.replace` 추가·교체 파일로 만드는 진입 스킬이다.
+Claude Code는 `.claude/skills/<이름>/SKILL.md` 한 단계만 스킬로 인식하므로 `pstack/skills/` 아래의 개별 스킬을 직접 등록하지 못한다.
+진입 스킬은 작업에 맞는 개별 스킬의 `SKILL.md`를 읽고 따르게 한다.
+
+## 진입 파일과 내용 변경
+
+동기화 스크립트는 목록에 등록한 각 스킬의 최상위 진입 파일명을 `SKILL.md`로 맞춘다.
+이미 `SKILL.md`가 있으면 해당 파일을 우선한다.
+`skill.md`나 `Skill.MD`처럼 대소문자만 다른 파일이 여러 개이고 정확한 이름의 `SKILL.md`가 없으면 동기화를 중단한다.
+
+- 대소문자를 구분하지 않는 파일 시스템에서는 실제 파일명을 `SKILL.md`로 변경한다.
+- 대소문자를 구분하는 파일 시스템에서는 원래 경로를 참조하는 문서를 위해 원본을 남기고 `SKILL.md`로 복사한다.
+
+내용 변경 파일은 프로젝트의 `.ruler/overrides/<설치 이름>/`와 홈 배포 원본의 `home/dot_ruler/overrides/<설치 이름>/`에서 관리한다.
+진입 파일명을 맞춘 뒤 다음 순서로 적용한다.
+
+1. `<파일명>.replace`로 파일을 만들거나 전체 내용을 교체한다.
+2. `<파일명>.prefix`의 내용을 기존 파일 맨 앞에 붙인다.
+3. `<파일명>.append`의 내용을 파일 끝에 추가한다.
 
 ## 홈과 프로젝트의 분리
 
@@ -83,7 +103,8 @@ Ruler 0.3.46에서 마지막 스킬 원본까지 없앤 경우에는 `--no-skill
 배포 결과가 유지됐더라도 원본까지 변경 전 상태라는 뜻은 아니다.
 
 - 배포 전 스크립트는 기존 `~/.skills`를 제거하며 그 안의 스킬을 이전하거나 백업하지 않는다.
-- Claude·Codex·Kiro의 `skills` 경로가 심볼릭 링크이면 링크만 제거하고 실제 디렉터리는 유지한다.
+- `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.kiro/skills`가 심볼릭 링크이면 링크만 제거한다.
+  Codex 시스템 스킬 등 실제 디렉터리는 유지한다.
 - 이후 현재 YAML 목록으로 외부 스킬을 받고 Ruler로 배포한다.
 
 Ruler는 파일을 배포하며 스킬의 외부 서비스·모델·런타임을 대신 준비하지 않는다.
