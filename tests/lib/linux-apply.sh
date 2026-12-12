@@ -19,6 +19,7 @@ linux_apply_dotfiles() {
     # shellcheck source=tests/fixtures/skills-remote.sh
     source "$tests_root/fixtures/skills-remote.sh"
     configure_skills_remotes "$fixture_root/skills-repo" "$chezmoi_source_dir/dot_ruler/scripts/skills.yaml"
+    pin_fixture_pstack "$fixture_root/skills-repo/cursor-plugins" "$HOME/.local/share/chezmoi-test/dot_ruler/scripts/skills.yaml"
     if [[ -x $repo_dir/node_modules/.bin/ruler ]]; then
         real_ruler="$repo_dir/node_modules/.bin/ruler"
     else

@@ -1,6 +1,6 @@
 - id: cursor-plugins
   url: https://github.com/cursor/plugins.git
-  branch: main
+  commit: c6a1d764ee9eb0308ee099e17c04e566c76128b9
   skills:
     - path: pstack
       name: pstack

@@ -9,7 +9,7 @@
 
 | 묶음 | 원본 | 가져오는 경로 | 설치 이름 |
 |---|---|---|---|
-| Pstack | `cursor/plugins`, `main` | `pstack` 전체 | `pstack` |
+| Pstack | `cursor/plugins`, `skills.yaml`에 지정한 커밋 | `pstack` 전체 | `pstack` |
 | OKF | `open-knowledge-format/open-knowledge-format`, `main` | `skills/okf-generate` | `okf-generate` |
 | OKF | 같은 저장소 | `skills/okf-consume` | `okf-consume` |
 | Knowledge Wiki | `anthropics/claude-quickstarts`, `main` | `managed-agents/knowledge-wiki` | `knowledge-wiki` |
@@ -50,15 +50,18 @@ Claude Code는 `.claude/skills/<이름>/SKILL.md` 한 단계만 스킬로 인식
 | 추가·교체 파일 | `.ruler/overrides` | `~/.ruler/overrides` |
 | 준비 명령의 작업 디렉터리 | 프로젝트 루트 | 사용자 홈 |
 
-YAML에는 `id`, `url`, `branch`, `skills`를 선언한다.
+YAML에는 `id`, `url`, `skills`와 원본 버전을 지정하는 `branch` 또는 `commit`을 선언한다.
 각 스킬의 `path`는 원격 저장소 안의 경로이고 `name`은 배포 원본에 사용할 디렉터리 이름이다.
 선택 항목인 `setup`은 Bash 명령이며 동기화할 때마다 실행한다.
 이 목록과 준비 명령은 신뢰하는 저장소 설정으로 관리한다.
 
 ## 동기화와 배포
 
-첫 실행은 얕은 Git 복제, 이후 실행은 지정 ref에 대한 `pull --ff-only`를 수행한다.
-현재 목록은 `main`을 사용하므로 실행할 때 원격 변경을 받는다.
+브랜치를 지정한 원본은 처음에 얕은 복제로 받고 이후에는 `pull --ff-only`로 갱신한다.
+Pstack은 요청에 따라 하위 스킬의 지침을 자동으로 읽으므로 검토한 커밋의 40자리 SHA로 버전을 고정한다.
+동기화할 때마다 해당 커밋을 원격 캐시의 `<id>.git`에 가져오고 `git archive`로 지정한 경로만 추출한다.
+커밋을 가져오거나 추출하지 못하면 배포를 중단한다.
+Pstack을 갱신하려면 원본 변경을 검토한 뒤 프로젝트와 홈의 `skills.yaml`에서 `commit`을 같은 SHA로 변경한다.
 필요한 원본을 복사하고 준비 명령을 마친 뒤 Ruler를 실행한다.
 준비 명령이 실패하면 Ruler 단계로 진행하지 않는다.
 

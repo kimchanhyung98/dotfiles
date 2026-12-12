@@ -8,28 +8,46 @@ upstream="${XDG_CACHE_HOME:-$HOME/.cache}/ruler/upstream"
 export PATH="$HOME/.local/bin:$PATH"
 
 mkdir -p "$upstream" "$destination"
+staging=$(mktemp -d)
+trap 'rm -rf "$staging"' EXIT
 sources=$(yq -o=json -I=0 '.[]' "$scripts/skills.yaml")
 while IFS= read -r source; do
     id=$(yq -er '.id' <<< "$source")
     url=$(yq -er '.url' <<< "$source")
-    branch=$(yq -er '.branch' <<< "$source")
+    commit=$(yq -r '.commit // ""' <<< "$source")
     clone="$upstream/$id"
 
-    # 최초 실행은 복제, 재실행은 갱신
-    if [[ ! -d $clone ]]; then
-        git clone --depth 1 --branch "$branch" "$url" "$clone"
+    if [[ -n $commit ]]; then
+        if [[ ! $commit =~ ^[0-9a-f]{40}$ ]]; then
+            echo "[skills-sync][error] invalid commit for $id: $commit" >&2
+            exit 1
+        fi
+        git init --quiet --bare "$clone.git"
+        git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "$commit"
     else
-        git -C "$clone" --git-dir=.git remote set-url origin "$url"
-        git -C "$clone" --git-dir=.git pull --ff-only origin "$branch"
+        branch=$(yq -er '.branch' <<< "$source")
+        if [[ ! -d $clone ]]; then
+            git clone --depth 1 --branch "$branch" "$url" "$clone"
+        else
+            git -C "$clone" --git-dir=.git remote set-url origin "$url"
+            git -C "$clone" --git-dir=.git pull --ff-only origin "$branch"
+        fi
     fi
 
     entries=$(yq -r '.skills[] | [.name, .path] | @tsv' <<< "$source")
     while IFS=$'\t' read -r name source_path; do
+        source_dir="$clone/$source_path"
+        if [[ -n $commit ]]; then
+            # 작업 디렉터리에 남은 파일이 섞이지 않도록 지정한 커밋에서만 추출한다.
+            source_dir="$staging/$name"
+            mkdir "$source_dir"
+            git --git-dir="$clone.git" archive "$commit:$source_path" | tar -xf - -C "$source_dir"
+        fi
         # 목록의 외부 스킬만 교체하고 나머지 사용자 스킬은 보존합니다.
-        test -d "$clone/$source_path"
+        test -d "$source_dir"
         rm -rf "${destination:?}/${name:?}"
         mkdir -p "$destination/$name"
-        cp -Rp "$clone/$source_path/." "$destination/$name/"
+        cp -Rp "$source_dir/." "$destination/$name/"
 
         # 진입 파일명을 SKILL.md로 맞추되 원래 경로로도 읽을 수 있게 한다.
         skill_dir="$destination/$name"
