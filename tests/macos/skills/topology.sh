@@ -10,7 +10,10 @@ test_home="$(mktemp -d)"
 trap 'rm -rf "$test_home"' EXIT
 configure_chezmoi_test_home "$test_home"
 managed="$(run_chezmoi "$test_home" managed --include=all)"
+mkdir -p "$test_home/.codex/skills/.system"
+touch "$test_home/.codex/skills/.system/SKILL.md"
 run_chezmoi "$test_home" apply --exclude=scripts,externals --refresh-externals=never
+test -f "$test_home/.codex/skills/.system/SKILL.md"
 HOME="$test_home" "$repo_dir/node_modules/.bin/ruler" apply --local-only --project-root "$test_home"
 
 for file in .ruler/AGENTS.md AGENTS.ko.md; do

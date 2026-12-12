@@ -11,6 +11,9 @@ trap 'rm -rf "$test_root"' EXIT
 test_home="$test_root/home"
 remote="$test_root/upstream/cursor-plugins"
 configure_skills_remotes "$test_root/upstream" "$repo_dir/home/dot_ruler/scripts/skills.yaml"
+okf_remote="$test_root/upstream/open-knowledge-format"
+git -C "$okf_remote" mv -f skills/okf-generate/SKILL.md skills/okf-generate/Skill.MD
+git -C "$okf_remote" commit --quiet -m 'Use a mixed-case skill entry'
 configure_chezmoi_test_home "$test_home"
 test_source="$test_home/.local/share/chezmoi-test"
 yq -i '.[1].setup = "pwd >> setup.log"' "$test_source/dot_ruler/scripts/skills.yaml"
@@ -18,11 +21,12 @@ for name in okf-generate okf-consume; do
     mkdir -p "$test_source/dot_ruler/overrides/$name"
     printf 'skill addition\n' > "$test_source/dot_ruler/overrides/$name/SKILL.md.append"
     printf 'README replacement\n' > "$test_source/dot_ruler/overrides/$name/README.md.replace"
+    printf 'README prefix\n' > "$test_source/dot_ruler/overrides/$name/README.md.prefix"
     printf 'README addition\n' > "$test_source/dot_ruler/overrides/$name/README.md.append"
     printf 'new notes\n' > "$test_source/dot_ruler/overrides/$name/NOTES.md.append"
     printf 'new custom file\n' > "$test_source/dot_ruler/overrides/$name/CUSTOM.md.replace"
 done
-printf 'README replacement\n\nREADME addition\n' > "$test_root/expected-readme"
+printf 'README prefix\nREADME replacement\n\nREADME addition\n' > "$test_root/expected-readme"
 export XDG_CACHE_HOME="$test_home/.cache"
 fake_bin="$test_root/bin"
 mkdir -p "$fake_bin" "$test_home/homebrew/bin"
@@ -64,13 +68,44 @@ HOME="$test_home" bash "$test_root/hook.sh" > "$test_root/hook.log" 2>&1 || { ca
 test "$(readlink "$test_home/.skills")" = .ruler/skills
 test ! -e "$test_home/.ruler/skills/old"
 cmp "$test_home/.ruler/overrides/pstack/SKILL.md.replace" "$test_home/.ruler/skills/pstack/SKILL.md"
+wiki="$test_home/.ruler/skills/knowledge-wiki"
+wiki_source="$test_root/upstream/claude-quickstarts/managed-agents/knowledge-wiki"
+cat "$test_source/dot_ruler/overrides/knowledge-wiki/SKILL.md.prefix" "$wiki_source/skill.md" > "$test_root/wiki-entry"
+cmp "$test_root/wiki-entry" "$wiki/SKILL.md"
+cmp "$wiki_source/README.md" "$wiki/README.md"
+test ! -e "$wiki/quickstart"
+if [[ ! -e $wiki_source/SKILL.md ]]; then
+    cmp "$wiki_source/skill.md" "$wiki/skill.md"
+fi
+
+# 프로젝트 동기화에서도 같은 이름을 사용하고 Git 추적 파일은 그대로 둔다.
+project="$test_root/project"
+git init --quiet "$project"
+mkdir -p "$project/.ruler/skills/okf-consume"
+cp -R "$repo_dir/.ruler"/{scripts,overrides,AGENTS.md,ruler.toml} "$project/.ruler/"
+cp "$repo_dir/.ruler/skills/.gitignore" "$project/.ruler/skills/"
+ln -s "$repo_dir/node_modules" "$project/node_modules"
+printf 'local skill\n' > "$project/.ruler/skills/okf-consume/SKILL.md"
+git -C "$project" add -f .ruler/skills/okf-consume/SKILL.md
+HOME="$test_home" bash "$project/.ruler/scripts/skills-sync.sh" > "$test_root/project.log" 2>&1 || { cat "$test_root/project.log"; exit 1; }
+cmp "$test_root/wiki-entry" "$project/.ruler/skills/knowledge-wiki/SKILL.md"
+git -C "$project" diff --exit-code -- .ruler/skills/okf-consume/SKILL.md
+
 for tool in .claude .agents .kiro; do
     test -d "$test_home/$tool/skills"
     test ! -L "$test_home/$tool/skills"
-    for name in pstack okf-generate okf-consume personal; do
+    for name in pstack okf-generate okf-consume knowledge-wiki personal; do
         diff -r "$test_home/.ruler/skills/$name" "$test_home/$tool/skills/$name"
     done
     test -x "$test_home/$tool/skills/pstack/support/run.sh"
+    test -f "$test_home/$tool/skills/pstack/skills/fixture/SKILL.md"
+done
+# 대소문자를 구분하지 않는 파일 시스템에서도 실제 파일명을 확인한다.
+for root in "$project" "$test_home"; do
+    for name in knowledge-wiki okf-generate; do
+        skill="$root/.agents/skills/$name"
+        test "$(find "$skill" -maxdepth 1 -name SKILL.md)" = "$skill/SKILL.md"
+    done
 done
 grep -Fxq native "$test_home/.agents/skills/native/SKILL.md"
 sed -n '/^# AGENTS.md$/,$p' "$test_home/AGENTS.md" > "$test_root/generated"
@@ -89,14 +124,15 @@ done
 
 # 원문을 갱신한 뒤 추가·교체 내용을 중복 없이 적용합니다.
 advance_skills_remote "$remote" pstack
-for name in okf-generate okf-consume; do
-    printf 'updated upstream instructions\n' >> "$test_root/upstream/open-knowledge-format/skills/$name/SKILL.md"
-    printf 'updated upstream README\n' >> "$test_root/upstream/open-knowledge-format/skills/$name/README.md"
+for entry in okf-generate/Skill.MD okf-consume/SKILL.md; do
+    printf 'updated upstream instructions\n' >> "$okf_remote/skills/$entry"
+    printf 'updated upstream README\n' >> "$okf_remote/skills/${entry%/*}/README.md"
 done
-git -C "$test_root/upstream/open-knowledge-format" commit --quiet -am 'Update OKF instructions'
+git -C "$okf_remote" commit --quiet -am 'Update OKF instructions'
 run_sync
 for tool in .ruler .claude .agents .kiro; do
     test -f "$test_home/$tool/skills/pstack/new.md"
+    cmp "$test_root/wiki-entry" "$test_home/$tool/skills/knowledge-wiki/SKILL.md"
     test ! -e "$test_home/$tool/skills/pstack/retired"
     for name in okf-generate okf-consume; do
         grep -Fxq 'updated upstream instructions' "$test_home/$tool/skills/$name/SKILL.md"
@@ -111,7 +147,7 @@ grep -Fxq native "$test_home/.agents/skills/native/SKILL.md"
 
 # 추가·교체 대상이 디렉터리이면 기존 배포본을 보존합니다.
 cp -R "$test_home/.agents/skills" "$test_root/before-override-failure"
-for operation in replace append; do
+for operation in replace prefix append; do
     printf 'invalid override\n' > "$test_home/.ruler/overrides/okf-consume/support.$operation"
     if run_sync > "$test_root/expected-failure.log" 2>&1; then
         echo "[test][error] 디렉터리에 $operation 요청이 성공했습니다." >&2
@@ -124,11 +160,10 @@ done
 # 원격의 심볼릭 링크를 통해 스킬 디렉터리 밖의 파일을 수정하지 않습니다.
 printf 'personal content\n' > "$test_home/outside.md"
 cp "$test_home/outside.md" "$test_root/outside-before.md"
-okf_remote="$test_root/upstream/open-knowledge-format"
 ln -s ../../../outside.md "$okf_remote/skills/okf-consume/linked.md"
 git -C "$okf_remote" add skills/okf-consume/linked.md
 git -C "$okf_remote" commit --quiet -m 'Add symlink fixture'
-for operation in replace append; do
+for operation in replace prefix append; do
     printf 'invalid override\n' > "$test_home/.ruler/overrides/okf-consume/linked.md.$operation"
     if run_sync > "$test_root/expected-failure.log" 2>&1; then
         echo "[test][error] 심볼릭 링크에 $operation 요청이 성공했습니다." >&2

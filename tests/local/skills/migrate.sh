@@ -12,7 +12,7 @@ printf 'current skill\n' > "$test_home/.ruler/skills/current/SKILL.md"
 printf 'other skill\n' > "$test_home/other-skills/SKILL.md"
 printf 'legacy instructions\n' > "$test_home/AGENTS.md"
 printf 'current instructions\n' > "$test_home/.ruler/AGENTS.md"
-for tool in .claude .agents .kiro; do
+for tool in .claude .agents .codex .kiro; do
     mkdir -p "$test_home/$tool"
     ln -s ../.skills "$test_home/$tool/skills"
 done
@@ -25,7 +25,7 @@ grep -Fxq 'current skill' "$test_home/.ruler/skills/current/SKILL.md"
 grep -Fxq 'other skill' "$test_home/other-skills/SKILL.md"
 grep -Fxq 'legacy instructions' "$test_home/AGENTS.md"
 grep -Fxq 'current instructions' "$test_home/.ruler/AGENTS.md"
-for tool in .claude .agents .kiro; do
+for tool in .claude .agents .codex .kiro; do
     test ! -L "$test_home/$tool/skills"
     mkdir -p "$test_home/$tool/skills/native"
     printf 'native\n' > "$test_home/$tool/skills/native/SKILL.md"
@@ -37,6 +37,6 @@ HOME="$test_home" bash "$migration"
 HOME="$test_home" bash "$migration"
 test ! -L "$test_home/.skills"
 grep -Fxq 'current skill' "$test_home/.ruler/skills/current/SKILL.md"
-for tool in .claude .agents .kiro; do
+for tool in .claude .agents .codex .kiro; do
     grep -Fxq native "$test_home/$tool/skills/native/SKILL.md"
 done
