@@ -64,7 +64,7 @@ packages=(
 # 미설치 패키지 확인
 install_needed=()
 for pkg in "${packages[@]}"; do
-    if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -Fq 'install ok installed'; then
+    if ! dpkg-query -W -f='${Status}' "$pkg" 2>/dev/null | grep -F 'install ok installed' >/dev/null; then
         install_needed+=("$pkg")
     fi
 done
@@ -100,7 +100,7 @@ fi
 # 스킬 동기화의 YAML 파서와 Python 환경 도구
 export PATH="$HOME/.local/bin:$PATH"
 mkdir -p "$HOME/.local/bin"
-if ! command -v yq > /dev/null || ! yq --version | grep -Fq 'mikefarah/yq'; then
+if ! command -v yq > /dev/null || ! yq --version | grep -F 'mikefarah/yq' >/dev/null; then
     case "$(uname -m)" in
         x86_64) yq_arch=amd64 ;;
         aarch64 | arm64) yq_arch=arm64 ;;

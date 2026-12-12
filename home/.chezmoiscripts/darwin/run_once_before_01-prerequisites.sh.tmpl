@@ -48,7 +48,7 @@ fi
 {{ if .isAppleSilicon }}
 # 3. Rosetta 2 (Apple Silicon 전용)
 # - x86_64 바이너리를 ARM에서 실행하기 위한 호환 레이어
-if ! pkgutil --pkgs 2>/dev/null | grep -q "com.apple.pkg.RosettaUpdateAuto"; then
+if ! pkgutil --pkgs 2>/dev/null | grep "com.apple.pkg.RosettaUpdateAuto" >/dev/null; then
     echo "[prerequisites][rosetta] installing"
     /usr/sbin/softwareupdate --install-rosetta --agree-to-license
 else
