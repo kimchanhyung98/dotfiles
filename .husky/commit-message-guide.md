@@ -6,7 +6,7 @@
 
 ## 자동 제외
 
-`Merge`, `Revert`로 시작하는 커밋은 검증하지 않습니다.
+커밋 제목이 `Merge`와 공백으로 시작하거나 `Revert` 뒤에 공백과 큰따옴표(`"`)가 이어지면 검증을 건너뜁니다.
 
 ## 검증 규칙
 
@@ -22,7 +22,7 @@
 
 ```bash
 feat: 사용자 인증 추가
-feat(auth): JWT 토큰 검증 추가
+feat(auth): 로그인 시 JWT 검증 추가
 fix(api): null 응답 처리
 docs: 설치 가이드 업데이트
 feat: add user authentication
@@ -42,7 +42,7 @@ feat: Add feature    # 영문 subject 대문자 시작
 
 Scope는 변경 범위를 명시합니다:
 
-- `feat(api): REST API 추가`
+- `feat(api): 사용자 조회용 REST API 추가`
 - `fix(auth): 로그인 버그 수정`
 - `refactor(ui): 컴포넌트 구조 개선`
 
