@@ -6,6 +6,7 @@ managed="$(chezmoi managed --include=all)"
 for target in \
     Brewfile \
     .config/cmux/cmux.json \
+    .config/egasu/egasu.plist \
     .config/rectangle/RectangleConfig.json \
     .config/stats/Stats.plist \
     .config/tokscale/submit.sh \

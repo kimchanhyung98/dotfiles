@@ -6,26 +6,19 @@ AI 사용량을 화면에서 확인하는 기능과 외부 집계 서비스에 �
 
 ## 사용량 표시
 
-표시 앱의 설치 스크립트는 `kimchanhyung98/openusage`의 최신 릴리스 주소를 조회한다.
-스크립트가 기대하는 파일은 `OpenUsage-<version>.dmg`이며 설치 대상은 `/Applications/OpenUsage.app`이다.
-설치된 버전이 같으면 재설치를 생략한다.
-릴리스 조회·설치 실패는 경고로 남기고 설정 가져오기를 계속한다.
-
-설정 원본은 `~/.config/openusage/OpenUsage.plist`에 배포한다.
-스크립트는 앱을 종료하고 `com.robinebers.openusage`에 `defaults import`를 실행한 뒤 설치된 앱을 다시 연다.
-이 단계는 스크립트나 설정 해시가 바뀔 때 실행하며 매번 적용할 때 최신 릴리스를 확인하는 작업은 아니다.
+macOS에 egasu를 설치하고 `~/.config/egasu/egasu.plist`의 표시 설정을 적용한다.
+같은 번들 ID(`com.kimchanhyung98.openusage`)의 `OpenUsage.app`이 있으면 인앱 업데이트로 전환하므로 추가 설치를 생략한다.
+업데이트와 베타 채널 설정은 앱에서 관리한다.
 
 | 설정 영역 | 선언한 기준 |
 |---|---|
-| 업데이트 | 자동 업데이트 켬, 베타 업데이트 끔 |
 | 표현 | 시스템 테마, compact 밀도, 사용량 기준 표시 |
 | 시간 | 24시간, 절대 리셋 시각 |
 | 표시 대상 | 활성 프로바이더, 지표 순서·확장 상태, 메뉴 막대 고정 |
 | 요약 | 오늘의 토큰 기준 |
 
 앱 계정과 실제 사용량 수집 데이터는 이 plist 배포로 복제하지 않는다.
-표시할 지표의 전체 목록은 [설정 원본](../../home/dot_config/openusage/OpenUsage.plist)을 따른다.
-저장소가 기대하는 릴리스 파일과 외부 최신 릴리스의 실제 호환성은 별도 설치 확인 대상이다.
+표시할 지표의 전체 목록은 [설정 원본](../../home/dot_config/egasu/egasu.plist)을 따른다.
 
 ## 사용량 제출
 
@@ -62,6 +55,6 @@ bunx tokscale@latest login
 
 ## 구현 근거
 
-- [표시 앱 설치·설정](../../home/.chezmoiscripts/darwin/run_onchange_after_09-openusage.sh.tmpl), [설치 검사](../../tests/macos/apps/openusage.sh)
+- [표시 앱 설치·설정](../../home/.chezmoiscripts/darwin/run_onchange_after_09-egasu.sh.tmpl), [설치 검사](../../tests/macos/apps/egasu.sh)
 - [제출 래퍼](../../home/dot_config/tokscale/executable_submit.sh.tmpl), [제출 일정](../../home/Library/LaunchAgents/ai.tokscale.submit.plist.tmpl)
 - [예약·제출 검사](../../tests/macos/launchd/schedules.sh)

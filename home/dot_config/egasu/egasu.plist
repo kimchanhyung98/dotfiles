@@ -162,6 +162,7 @@
 		<string>copilot.completions</string>
 		<string>codex.last30</string>
 		<string>openrouter.keyLimit</string>
+		<string>codex.resetWatch</string>
 	</array>
 	<key>openusage.layout.v1.expandedProviders</key>
 	<array>
@@ -204,10 +205,11 @@
 	LnRvZGF5IiwiY3Vyc29yLnllc3RlcmRheSIsImN1cnNvci5sYXN0MzAiXSwiY29kZXgi
 	OlsiY29kZXguc2Vzc2lvbiIsImNvZGV4LndlZWtseSIsImNvZGV4LnRyZW5kIiwiY29k
 	ZXguc3BhcmsiLCJjb2RleC5zcGFya1dlZWtseSIsImNvZGV4LmNyZWRpdHMiLCJjb2Rl
-	eC5yYXRlTGltaXRSZXNldHMiLCJjb2RleC50b2RheSIsImNvZGV4Lnllc3RlcmRheSIs
-	ImNvZGV4Lmxhc3QzMCJdLCJvcGVucm91dGVyIjpbIm9wZW5yb3V0ZXIuY3JlZGl0cyIs
-	Im9wZW5yb3V0ZXIuYmFsYW5jZSIsIm9wZW5yb3V0ZXIudG9kYXkiLCJvcGVucm91dGVy
-	LndlZWsiLCJvcGVucm91dGVyLm1vbnRoIiwib3BlbnJvdXRlci5rZXlMaW1pdCJdfQ==
+	eC5yZXNldFdhdGNoIiwiY29kZXgucmF0ZUxpbWl0UmVzZXRzIiwiY29kZXgudG9kYXki
+	LCJjb2RleC55ZXN0ZXJkYXkiLCJjb2RleC5sYXN0MzAiXSwib3BlbnJvdXRlciI6WyJv
+	cGVucm91dGVyLmNyZWRpdHMiLCJvcGVucm91dGVyLmJhbGFuY2UiLCJvcGVucm91dGVy
+	LnRvZGF5Iiwib3BlbnJvdXRlci53ZWVrIiwib3BlbnJvdXRlci5tb250aCIsIm9wZW5y
+	b3V0ZXIua2V5TGltaXQiXX0=
 	</data>
 	<key>openusage.layout.v1.seededDefaults</key>
 	<data>

@@ -27,13 +27,16 @@ info_plist="$test_home/egasu-Info.plist"
 defaults_plist="$test_home/egasu-defaults.plist"
 
 plutil -lint "$plist" >/dev/null
-if plutil -p "$plist" | grep -Eq 'providerSnapshots|"SU[A-Z]|betaUpdatesEnabled|settings.schemaVersion|access_token|refresh_token'; then
+if grep -Eq 'providerSnapshots|"SU[A-Z]|betaUpdatesEnabled|settings.schemaVersion|access_token|refresh_token' <<<"$(plutil -p "$plist")"; then
     echo 'egasu plist contains update preferences, volatile or secret values' >&2
     exit 1
 fi
+/usr/libexec/PlistBuddy -c 'Print :openusage.layout.v1.metricOrderByProvider' "$plist" \
+    | jq -e '.codex | index(["codex.resetWatch", "codex.rateLimitResets"]) != null' >/dev/null
 
 mkdir -p "$(dirname "$config")" "$fake_bin" "$test_home/Applications"
-cp "$plist" "$config"
+run_chezmoi "$test_home" apply --include=files "$config"
+cmp "$plist" "$config"
 plutil -create xml1 "$info_plist"
 plutil -insert CFBundleShortVersionString -string 1.0.0 "$info_plist"
 plutil -insert CFBundleIdentifier -string com.kimchanhyung98.openusage "$info_plist"
@@ -51,43 +54,25 @@ command_name="${0##*/}"
 printf '%s:%s\n' "$command_name" "$*" >> "$EGASU_CALL_LOG"
 
 case "$command_name" in
-    curl)
-        case "$*" in
-            *releases/latest*)
-                printf '%s' "https://github.com/kimchanhyung98/egasu/releases/tag/v${EGASU_LATEST:-1.0.0}"
-                exit 0
-                ;;
-        esac
-        [ "${EGASU_DOWNLOAD_STATUS:-0}" -eq 0 ] || exit "$EGASU_DOWNLOAD_STATUS"
-        output=""
-        while [ "$#" -gt 0 ]; do
-            if [ "$1" = "-o" ]; then
-                output="$2"
-                shift 2
-            else
-                shift
-            fi
-        done
-        test -n "$output"
-        touch "$output"
+    gh)
+        test "$#" -eq 8
+        test "$1 $2 $3 $4 $5 $6 $7" = 'release download --repo kimchanhyung98/egasu --pattern egasu-*.dmg --output'
+        test "$EGASU_FAILURE" != download || exit 1
+        touch "$8"
         ;;
     hdiutil)
-        if [ "$1" = "attach" ]; then
-            while [ "$#" -gt 0 ]; do
-                if [ "$1" = "-mountpoint" ]; then
-                    mkdir -p "$2/egasu.app"
-                    exit 0
-                fi
-                shift
-            done
-            exit 1
+        if [ "$1" = attach ]; then
+            test -f "$6"
+            test "$4" = -mountpoint
+            mkdir -p "$5/egasu.app"
         fi
         ;;
     ditto)
         test -d "$1"
         mkdir -p "$2/Contents/MacOS"
         cp "$EGASU_INFO_PLIST" "$2/Contents/Info.plist"
-        [ "${EGASU_COPY_STATUS:-0}" -eq 0 ] || exit "$EGASU_COPY_STATUS"
+        test "$EGASU_FAILURE" != copy || exit 42
+        if [ "$EGASU_FAILURE" = executable ]; then exit 0; fi
         touch "$2/Contents/MacOS/egasu"
         chmod +x "$2/Contents/MacOS/egasu"
         ;;
@@ -112,7 +97,9 @@ esac
 EOF
 
 chmod +x "$fake_bin/command"
-for command_name in curl hdiutil ditto defaults pkill killall open; do
+mkdir -p "$test_home/homebrew/bin"
+ln -s "$fake_bin/command" "$test_home/homebrew/bin/gh"
+for command_name in hdiutil ditto defaults pkill killall open; do
     ln -s command "$fake_bin/$command_name"
 done
 
@@ -124,17 +111,12 @@ run_chezmoi "$test_home" execute-template \
 sed "s|app=\"/Applications/egasu.app\"|app=\"$test_app\"|" "$rendered_source" > "$rendered"
 
 bash -n "$rendered"
-grep -Fq 'repo="kimchanhyung98/egasu"' "$rendered"
-grep -Fq 'releases/latest' "$rendered"
-grep -Fq 'defaults import com.kimchanhyung98.openusage' "$rendered"
-grep -Fq 'hdiutil attach' "$rendered"
-grep -Fq 'install failed; skip' "$rendered"
-grep -Fq 'open -g "$app"' "$rendered"
 
 run_installer() {
     if [ "$#" -eq 0 ]; then
         set -- bash "$rendered"
     fi
+    EGASU_FAILURE="${EGASU_FAILURE:-}" \
     EGASU_CALL_LOG="$call_log" \
     EGASU_INFO_PLIST="$info_plist" \
     EGASU_CONFIG="$config" \
@@ -146,23 +128,22 @@ run_installer() {
         "$@"
 }
 
-for failure in download copy bundle; do
+for failure in download copy bundle executable; do
     : > "$call_log"
-    case "$failure" in
-        download) EGASU_DOWNLOAD_STATUS=22 run_installer > "$test_home/failure.log" 2>&1 ;;
-        copy) EGASU_COPY_STATUS=17 run_installer > "$test_home/failure.log" 2>&1 ;;
-        bundle)
-            plutil -replace CFBundleIdentifier -string com.example.invalid "$info_plist"
-            run_installer > "$test_home/failure.log" 2>&1
-            plutil -replace CFBundleIdentifier -string com.kimchanhyung98.openusage "$info_plist"
-            ;;
-    esac
-    grep -Fq '[egasu][warning] install failed; skip' "$test_home/failure.log"
+    if [ "$failure" = bundle ]; then
+        plutil -replace CFBundleIdentifier -string com.example.invalid "$info_plist"
+    fi
+    if EGASU_FAILURE="$failure" run_installer > "$test_home/failure.log" 2>&1; then
+        echo "Failed $failure must fail the hook for retry" >&2
+        exit 1
+    fi
+    plutil -replace CFBundleIdentifier -string com.kimchanhyung98.openusage "$info_plist"
+    grep -Fq 'retry with chezmoi apply' "$test_home/failure.log"
     test ! -e "$test_app"
     test -z "$(find "$test_home/Applications" -name '.egasu-install.*' -print)"
-    grep -q '^defaults:import ' "$call_log"
-    if grep -q '^open:' "$call_log"; then
-        echo 'egasu setup launched an app that was not installed' >&2
+    test "$(grep -c '^gh:' "$call_log")" -eq 1
+    if grep -Eq '^(defaults|pkill|killall|open):' "$call_log"; then
+        echo 'Installation failure changed settings or processes' >&2
         exit 1
     fi
 done
@@ -175,7 +156,7 @@ cp "$info_plist" "$legacy_app/Contents/Info.plist"
 run_installer > "$test_home/legacy-run.log" 2>&1
 grep -Fq '[egasu] legacy OpenUsage.app found' "$test_home/legacy-run.log"
 test ! -e "$test_app"
-if grep -Eq '^(curl|hdiutil|ditto|open):' "$call_log"; then
+if grep -Eq '^(gh|hdiutil|ditto|pkill|killall|open):' "$call_log"; then
     echo 'egasu was installed or launched next to a legacy OpenUsage app' >&2
     exit 1
 fi
@@ -188,8 +169,7 @@ EGASU_OPEN_STATUS=1 run_installer > "$test_home/first-run.log" 2>&1
 
 test -d "$test_app"
 test -x "$test_app/Contents/MacOS/egasu"
-grep -Fq 'curl:-fsSL -o /dev/null -w %{url_effective} https://github.com/kimchanhyung98/egasu/releases/latest' "$call_log"
-grep -Fq 'https://github.com/kimchanhyung98/egasu/releases/download/v1.0.0/egasu-1.0.0.dmg' "$call_log"
+test "$(grep -c '^gh:release download ' "$call_log")" -eq 1
 grep -Fq 'defaults:import com.kimchanhyung98.openusage' "$call_log"
 grep -Fq "open:-g $test_app" "$call_log"
 grep -Fq '[egasu][warning] installed but could not launch automatically' "$test_home/first-run.log"
@@ -200,7 +180,7 @@ for installed_version in 0.1.0 1.0.0 2.0.0-beta.1; do
     : > "$call_log"
     run_installer > "$test_home/existing-run.log" 2>&1
     grep -Fq '[egasu] already installed; updates are managed in-app' "$test_home/existing-run.log"
-    if grep -Eq '^(curl|hdiutil|ditto):' "$call_log"; then
+    if grep -Eq '^(gh|hdiutil|ditto):' "$call_log"; then
         echo 'egasu checked or replaced an existing installation' >&2
         exit 1
     fi
@@ -214,11 +194,39 @@ for installed_version in 0.1.0 1.0.0 2.0.0-beta.1; do
 done
 
 rm -rf "$test_app"
-plutil -replace CFBundleShortVersionString -string 1.2.3 "$info_plist"
+fixture_source="$test_home/egasu-source"
+mkdir -p "$fixture_source"
+fixture_script="$fixture_source/run_onchange_after_09-egasu.sh"
+cp "$rendered" "$fixture_script"
+apply_egasu() {
+    run_installer chezmoi --source "$fixture_source" --destination "$test_home" \
+        --persistent-state "$test_home/egasu-state.boltdb" --refresh-externals=never apply --no-tty
+}
+if EGASU_FAILURE=download apply_egasu > "$test_home/retry.log" 2>&1; then exit 1; fi
+grep -Fq 'retry with chezmoi apply' "$test_home/retry.log"
 : > "$call_log"
-EGASU_LATEST=1.2.3 run_installer > "$test_home/latest-run.log" 2>&1
-grep -Fq 'releases/download/v1.2.3/egasu-1.2.3.dmg' "$call_log"
-test "$(plutil -extract CFBundleShortVersionString raw -o - "$test_app/Contents/Info.plist")" = 1.2.3
+apply_egasu > "$test_home/first-apply.log" 2>&1
+test -x "$test_app/Contents/MacOS/egasu"
+test "$(grep -c '^gh:release download ' "$call_log")" -eq 1
+: > "$call_log"
+apply_egasu > "$test_home/repeated-apply.log" 2>&1
+test ! -s "$call_log"
+printf '\n# fixture source change\n' >> "$fixture_script"
+apply_egasu > "$test_home/changed-apply.log" 2>&1
+grep -q '^defaults:import com.kimchanhyung98.openusage ' "$call_log"
+if grep -Eq '^(gh|hdiutil|ditto):' "$call_log"; then exit 1; fi
+
+: > "$call_log"
+plutil -replace CFBundleIdentifier -string com.example.invalid "$test_app/Contents/Info.plist"
+run_installer > "$test_home/wrong-bundle.log" 2>&1
+grep -Fq 'unexpected bundle ID' "$test_home/wrong-bundle.log"
+test ! -s "$call_log"
+cp "$info_plist" "$test_app/Contents/Info.plist"
+chmod -x "$test_app/Contents/MacOS/egasu"
+if run_installer > "$test_home/broken.log" 2>&1; then exit 1; fi
+grep -Fq 'missing executable' "$test_home/broken.log"
+test ! -s "$call_log"
+chmod +x "$test_app/Contents/MacOS/egasu"
 
 dev_app="$test_home/dist/egasu.app"
 bash -c 'exec -a "$1/Contents/MacOS/egasu" /bin/sleep 60' _ "$test_app" &
@@ -246,26 +254,3 @@ kill -0 "$dev_pid"
 kill "$dev_pid"
 wait "$dev_pid" 2>/dev/null || true
 test_processes=""
-
-fixture_source="$test_home/egasu-source"
-mkdir -p "$fixture_source"
-fixture_script="$fixture_source/run_onchange_after_09-egasu.sh"
-cp "$rendered" "$fixture_script"
-for attempt in 1 2 3; do
-    if [ "$attempt" -eq 3 ]; then
-        printf '\n# fixture source change\n' >> "$fixture_script"
-    fi
-    : > "$call_log"
-    run_installer chezmoi --source "$fixture_source" --destination "$test_home" \
-        --persistent-state "$test_home/egasu-state.boltdb" --refresh-externals=never \
-        apply --no-tty > "$test_home/chezmoi-apply.log" 2>&1
-    if [ "$attempt" -eq 2 ]; then
-        test ! -s "$call_log"
-    else
-        grep -q '^defaults:import com.kimchanhyung98.openusage ' "$call_log"
-        if grep -Eq '^(curl|hdiutil|ditto):' "$call_log"; then
-            echo 'chezmoi apply attempted to update an installed egasu app' >&2
-            exit 1
-        fi
-    fi
-done

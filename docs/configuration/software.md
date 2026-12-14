@@ -60,7 +60,7 @@ omp는 `--binary`로 설치한다.
 | 홈 Pstack·OKF | 적용 후 스킬 동기화 또는 수동 `skills-sync` 실행 |
 | 프로젝트 Pstack·OKF | `make init` 또는 프로젝트 동기화 스크립트 실행 |
 | Ruler | 프로젝트 의존성과 홈 설치 모두 `0.3.46` 지정 |
-| 사용량 표시 앱 | 설정 적용 스크립트가 실행될 때 릴리스 조회 |
+| egasu | 최초 설치 시 GitHub 최신 정식 릴리스의 DMG를 받고 이후 앱에서 업데이트 |
 | 사용량 제출 CLI | 제출 시 `bunx tokscale@latest` 실행 |
 
 외부 아카이브의 `refreshPeriod`는 자체 예약 작업이 아니다.

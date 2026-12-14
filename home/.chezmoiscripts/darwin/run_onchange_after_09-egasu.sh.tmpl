@@ -13,57 +13,60 @@ echo "[egasu][start]"
 
 app="/Applications/egasu.app"
 legacy_app="${app%/*}/OpenUsage.app"
+bundle_id="com.kimchanhyung98.openusage"
 config="$HOME/.config/egasu/egasu.plist"
 repo="kimchanhyung98/egasu"
 work_dir=""
 
-trap 'if [ -n "$work_dir" ]; then hdiutil detach "$work_dir/mnt" >/dev/null 2>&1 || true; rm -rf "$work_dir"; fi' EXIT
+cleanup_egasu() {
+    if [ -n "$work_dir" ]; then
+        hdiutil detach "$work_dir/mnt" >/dev/null 2>&1 || true
+        rm -rf "$work_dir"
+    fi
+}
+trap cleanup_egasu EXIT
 
-# 설치는 best-effort: 실패해도 warning만 남기고 설정 import는 계속한다.
+is_egasu() {
+    [ "$(plutil -extract CFBundleIdentifier raw -o - "$1/Contents/Info.plist" 2>/dev/null)" = "$bundle_id" ]
+}
+
 install_egasu() {
     work_dir="$(mktemp -d "${app%/*}/.egasu-install.XXXXXX")" || return 1
-    curl -fsSL -o "$work_dir/egasu.dmg" \
-        "https://github.com/$repo/releases/download/v$latest/egasu-$latest.dmg" || return 1
+    PATH="{{ .homebrewPrefix }}/bin:$PATH" gh release download \
+        --repo "$repo" --pattern 'egasu-*.dmg' --output "$work_dir/egasu.dmg" || return 1
     mkdir -p "$work_dir/mnt" || return 1
     hdiutil attach -nobrowse -readonly -mountpoint "$work_dir/mnt" "$work_dir/egasu.dmg" >/dev/null || return 1
     ditto "$work_dir/mnt/egasu.app" "$work_dir/egasu.app" || return 1
-    [ "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$work_dir/egasu.app/Contents/Info.plist")" = "com.kimchanhyung98.openusage" ] || return 1
+    is_egasu "$work_dir/egasu.app" || return 1
     [ -x "$work_dir/egasu.app/Contents/MacOS/egasu" ] || return 1
     mv -n "$work_dir/egasu.app" "${app%/*}/" || return 1
 }
 
 if [ -e "$app" ] || [ -L "$app" ]; then
+    if ! is_egasu "$app"; then
+        echo "[egasu][warning] unexpected bundle ID at $app; skip" >&2
+        exit 0
+    fi
+    if [ ! -x "$app/Contents/MacOS/egasu" ]; then
+        echo "[egasu][error] missing executable at $app" >&2
+        exit 1
+    fi
     echo "[egasu] already installed; updates are managed in-app"
-elif [ "$(/usr/bin/plutil -extract CFBundleIdentifier raw -o - "$legacy_app/Contents/Info.plist" 2>/dev/null)" = "com.kimchanhyung98.openusage" ]; then
+elif is_egasu "$legacy_app"; then
     # 인앱 업데이트가 이 앱을 egasu.app으로 바꾼다. 옆에 따로 설치하면 그 전환이 실패한다.
     echo "[egasu] legacy OpenUsage.app found; the in-app update renames it"
-else
-    latest=""
-    if release_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest")"; then
-        case "$release_url" in
-            */tag/v*) latest="${release_url##*/tag/v}" ;;
-        esac
-    fi
-    if [ -z "$latest" ]; then
-        echo "[egasu][warning] release check failed; skip install"
-    else
-        echo "[egasu] install $latest"
-        if ! install_egasu; then
-            echo "[egasu][warning] install failed; skip" >&2
-        fi
-    fi
-    if [ -n "$work_dir" ]; then
-        hdiutil detach "$work_dir/mnt" >/dev/null 2>&1 || true
-        rm -rf "$work_dir"
-        work_dir=""
-    fi
+elif ! install_egasu; then
+    echo "[egasu][error] install failed; retry with chezmoi apply" >&2
+    exit 1
 fi
 
 # 설정 baseline 덮어쓰기
 if [ -f "$config" ]; then
     echo "[egasu] import defaults"
-    pkill -f "^${app//./[.]}/Contents/MacOS/egasu([[:space:]]|$)" 2>/dev/null || true
-    defaults import com.kimchanhyung98.openusage "$config"
+    if [ -d "$app" ]; then
+        pkill -f "^${app//./[.]}/Contents/MacOS/egasu([[:space:]]|$)" 2>/dev/null || true
+    fi
+    defaults import "$bundle_id" "$config"
 else
     echo "[egasu][warning] config not found: $config"
 fi
