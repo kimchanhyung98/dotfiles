@@ -30,6 +30,7 @@ Bun이 설치돼 있으면 `~/.bun/bin`을 앞에 추가한다.
 Kimi의 기본 설치 경로 `~/.kimi-code/bin`은 뒤에 추가해 함께 설치된 검색 도구가 시스템 도구를 가리지 않게 한다.
 `KIMI_NO_MODIFY_PATH=1`로 설치기가 관리 중인 셸 파일을 다시 수정하지 않도록 한다.
 대화형 `brew`는 별도 래퍼 없이 Homebrew를 직접 실행한다.
+macOS에서 Cloudflare CLI(`cf`)를 설치한다.
 
 ## 로그인 환경
 
