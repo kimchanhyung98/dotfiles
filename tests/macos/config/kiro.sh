@@ -72,7 +72,7 @@ done
 
 # Codex가 deny 하는 secret glob은 Kiro의 모든 파일 탐색 도구에도 있어야 한다.
 codex_denies="$(sed -n '/\[permissions.workspace.filesystem.":workspace_roots"\]/,/\[permissions.workspace.network\]/p' \
-    "$repo_dir/home/dot_codex/config.toml.tmpl" \
+    "$repo_dir/home/dot_codex/private_config.toml.tmpl" \
     | sed -nE 's/^"([^"]+)" *= *"deny"$/\1/p' \
     | sed -E 's#^\*\*/##' | LC_ALL=C sort -u)"
 for scope in read write grep glob; do

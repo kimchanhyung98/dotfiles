@@ -1224,6 +1224,19 @@ default_tools_approval_mode = "writes"
 # [projects."/absolute/path/to/project"]
 
 # trust_level = "trusted" # or "untrusted"
+{{- /* Preserve only the trust decisions already made on this machine. */}}
+{{- $path := joinPath .chezmoi.destDir ".codex/config.toml" }}
+{{- $file := lstat $path }}
+{{- if and $file (eq $file.type "file") }}
+{{- $local := include $path | fromToml }}
+{{- range $project, $settings := get $local "projects" | default dict }}
+{{- if eq (get $settings "trust_level") "trusted" "untrusted" }}
+
+[projects.{{ $project | toJson }}]
+trust_level = {{ $settings.trust_level | quote }}
+{{- end }}
+{{- end }}
+{{- end }}
 
 ################################################################################
 

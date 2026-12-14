@@ -48,10 +48,13 @@ Kiro의 사용자 에이전트에 포함된 프롬프트는 원본 파일의 스
 | Kiro CLI | `~/.kiro/settings/cli.json`, `~/.kiro/agents/yolo.json` | 세션과 CLI 명령 기록 |
 | omp | `~/.omp/agent/config.yml` | `agent.db`, `models.yml`, `RULES.md` |
 
-Antigravity와 Kiro의 설정에는 chezmoi `private_` 속성을 사용한다.
+Codex, Antigravity와 Kiro의 설정에는 chezmoi `private_` 속성을 사용한다.
 Codex CLI의 인증 저장 방식은 기본값인 `file`을 사용하며 저장된 인증 정보 자체는 관리하지 않는다.
+Codex 홈 설정을 갱신할 때 기존 프로젝트별 `trust_level` 값인 `trusted`와 `untrusted`만 유지한다.
+`~/.codex/config.toml`의 TOML 문법이 잘못되면 `--force`로도 파일을 덮어쓰지 않는다.
+오류 메시지에 표시된 줄을 고친 뒤 `chezmoi apply`를 다시 실행한다.
 Kimi·omp가 실행 중 관리 파일을 수정해도 강제 갱신은 원본으로 덮어쓴다.
-앱이 추가한 훅·프로젝트 신뢰·로컬 MCP 설정도 자동 병합하지 않는다.
+앱이 추가한 훅과 로컬 MCP 설정은 자동 병합하지 않는다.
 
 적용 전 차이 확인과 유지할 값의 반영 기준은 [설정 원본과 적용](../configuration/management.md)을 따른다.
 프로젝트의 Codex 설정과 홈 템플릿은 별도 파일이다. 양쪽을 바꾸는 요청일 때 각각 확인한다.
@@ -59,6 +62,6 @@ Codex 설정의 기존 샘플 주석과 섹션을 보존하며 활성 키만 남
 
 ## 구현 근거
 
-- [Claude 설정](../../home/dot_claude/settings.json.tmpl), [Codex 홈 설정](../../home/dot_codex/config.toml.tmpl), [Codex 프로젝트 설정](../../.codex/config.toml)
+- [Claude 설정](../../home/dot_claude/settings.json.tmpl), [Codex 홈 설정](../../home/dot_codex/private_config.toml.tmpl), [Codex 프로젝트 설정](../../.codex/config.toml)
 - [Antigravity 설정](../../home/dot_gemini/antigravity-cli/private_settings.json.tmpl), [Kimi 설정](../../home/dot_kimi-code/config.toml)
 - [Kiro 설정](../../home/dot_kiro/settings/private_cli.json.tmpl), [사용자 에이전트](../../home/dot_kiro/agents/yolo.json.tmpl), [omp 설정](../../home/dot_omp/agent/config.yml)
