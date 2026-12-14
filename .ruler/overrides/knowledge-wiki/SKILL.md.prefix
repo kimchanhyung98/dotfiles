@@ -1,0 +1,4 @@
+---
+name: knowledge-wiki
+description: Set up and run Anthropic's official quickstart to build a knowledge wiki from documents and query it with Claude Managed Agents.
+---

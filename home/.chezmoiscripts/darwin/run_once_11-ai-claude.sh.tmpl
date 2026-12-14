@@ -12,7 +12,7 @@ echo "[ai-claude][start]"
 
 # CodeGraph MCP
 # - Claude Code용 로컬 코드 인텔리전스 서버
-if ! claude mcp list 2>/dev/null | grep -q "codegraph"; then
+if ! claude mcp list 2>/dev/null | grep "codegraph" >/dev/null; then
     if command -v codegraph &>/dev/null; then
         echo "[ai-claude][codegraph-mcp] adding"
         MCP_JSON=$(jq -n '{type:"stdio",command:"codegraph",args:["serve","--mcp"]}')

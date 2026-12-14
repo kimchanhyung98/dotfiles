@@ -1,7 +1,7 @@
 name: PR Title Check
 
 on:
-  pull_request_target:
+  pull_request:
     types:
       - opened
       - edited
@@ -47,8 +47,8 @@ jobs:
           headerPattern: '^([a-z]+)(?:\(([a-z0-9_-]+)\))?:\s+(\S.*)$'
           headerPatternCorrespondence: type, scope, subject
 
-          # Work in progress PR support
-          wip: true
+          # Fork PRs have read-only tokens and cannot write WIP commit statuses.
+          wip: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
 
           # Skip validation for PRs with these labels
           ignoreLabels: |

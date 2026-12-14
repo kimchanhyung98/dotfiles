@@ -1,0 +1,22 @@
+- id: cursor-plugins
+  url: https://github.com/cursor/plugins.git
+  commit: c6a1d764ee9eb0308ee099e17c04e566c76128b9
+  skills:
+    - path: pstack
+      name: pstack
+
+- id: open-knowledge-format
+  url: https://github.com/open-knowledge-format/open-knowledge-format.git
+  branch: main
+  skills:
+    - path: skills/okf-generate
+      name: okf-generate
+    - path: skills/okf-consume
+      name: okf-consume
+
+- id: claude-quickstarts
+  url: https://github.com/anthropics/claude-quickstarts.git
+  commit: e8af19b80b483eb805b54e1559a3498a32006535
+  skills:
+    - path: managed-agents/knowledge-wiki
+      name: knowledge-wiki

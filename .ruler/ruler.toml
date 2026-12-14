@@ -1,0 +1,18 @@
+default_agents = ["claude", "codex", "kiro"]
+nested = false
+
+[mcp]
+enabled = false
+
+[gitignore]
+enabled = false
+
+[backup]
+enabled = false
+
+[skills]
+enabled = true
+
+[agents]
+enabled = false
+include_in_rules = false

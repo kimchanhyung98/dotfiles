@@ -7,6 +7,11 @@ if [ "$#" -ne 1 ]; then
     exit 2
 fi
 
+# Git 훅의 저장소 경로가 임시 테스트 저장소에 적용되지 않도록 해제합니다.
+while IFS= read -r git_variable; do
+    unset "$git_variable"
+done < <(git rev-parse --local-env-vars)
+
 environment="$1"
 tests_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 environment_root="$tests_root/$environment"

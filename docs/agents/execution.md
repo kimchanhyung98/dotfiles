@@ -1,0 +1,64 @@
+# 실행 정책
+
+에이전트가 사용할 모델, 승인 방식과 작업 상태 설정을 관리한다.
+아래 값은 저장소의 선언이며, 실행 환경의 상위 정책이나 프로젝트 설정이 반영된 최종 권한을 뜻하지는 않는다.
+
+## 모델과 작업 방식
+
+| 도구 | 모델·추론 선언 | 상태·사용 방식 |
+|---|---|---|
+| Claude Code | `opus`, advisor `opus`, effort `xhigh` | 한국어, thinking 활성화, 원격 제어 비활성화 |
+| Codex | `gpt-6-astra`, effort `xhigh`, plan effort `ultra` | 로컬 기억과 context management 활성화, 재개 시 저장된 작업 디렉터리 사용 |
+| Antigravity | `gemini-3.8-flash-high` | 피드백 설문 비활성화 |
+| Kimi Code | `kimi-code/k3.1-pro`, effort `high` | plan 모드 기본값, 텔레메트리 비활성화 |
+| Kiro CLI | `claude-opus-5`, effort `xhigh` | `yolo` 에이전트, 텔레메트리·콘텐츠 공유 비활성화 |
+| omp | `modelRoles`로 역할별 지정 | advisor, 대체 모델 순서, 편집 시 LSP 진단 활성화 |
+
+모델 이름과 세부 옵션의 전체 목록은 각 설정 원본을 따른다.
+omp는 기본·계획·검토·이미지 같은 역할을 분리하며 `@role` 참조와 역할별 fallback을 선언한다.
+Kiro 연결 확장을 설치해도 그 프로바이더를 모든 역할에서 사용한다는 뜻은 아니다.
+Hermes와 Copilot의 기본 모델 설정 파일은 이 저장소에서 배포하지 않는다.
+
+## 승인과 접근 범위
+
+| 도구 | 기본 선언 | 별도 제한 |
+|---|---|---|
+| Claude Code | `permissions.defaultMode = bypassPermissions` | 비밀 경로 읽기와 상위 경로 편집 deny |
+| Codex | `approval_policy = on-request`, `default_permissions = :danger-full-access` | 명시적으로 선택하는 `workspace` 권한 프로필에 파일·네트워크 규칙 |
+| Antigravity | `toolPermission`, `artifactReviewPolicy` 모두 `always-proceed` | 명령·파일·MCP 허용 목록 |
+| Kimi Code | `default_permission_mode = auto` | 읽기·`AgentSwarm` 허용, `Bash(rm -rf*)` 거부 |
+| Kiro CLI | `allowedTools = ["@builtin"]` | 도구별 경로·명령 deny |
+| omp | `tools.approvalMode = yolo` | push·sudo·삭제·전역 설치 관련 Bash 패턴 deny |
+
+명령·경로 패턴은 해당 도구가 처리하는 규칙이다.
+셸 하위 프로세스나 모든 외부 쓰기를 차단하는 운영체제 격리를 보장하지 않는다.
+격리가 필요한 작업은 별도의 제한된 실행 환경에서 수행한다.
+
+홈 Kimi·Kiro·omp 설정은 작업 저장소의 `.hooks/*.sh`를 전역 훅으로 실행하도록 연결하지 않는다.
+Kiro의 사용자 에이전트에 포함된 프롬프트는 원본 파일의 스냅샷이며 CLI 업데이트가 자동 교체하지 않는다.
+
+## 관리 파일과 로컬 상태
+
+| 도구 | 배포 파일 | 배포하지 않는 데이터 예 |
+|---|---|---|
+| Claude Code | `~/.claude/settings.json` | 로그인, 세션, 런타임 `~/.claude.json` |
+| Codex | `~/.codex/config.toml` | 인증 저장소, 세션·기억 데이터 |
+| Antigravity | `~/.gemini/antigravity-cli/settings.json` | 로그인 데이터 |
+| Kimi Code | `~/.kimi-code/config.toml` | credentials, 세션, `tui.toml`, `mcp.json` |
+| Kiro CLI | `~/.kiro/settings/cli.json`, `~/.kiro/agents/yolo.json` | 세션과 CLI 명령 기록 |
+| omp | `~/.omp/agent/config.yml` | `agent.db`, `models.yml`, `RULES.md` |
+
+Antigravity와 Kiro의 설정에는 chezmoi `private_` 속성을 사용한다.
+Codex의 인증 저장 방식 선언은 `auto`이며 저장된 인증 정보 자체는 관리하지 않는다.
+Kimi·omp가 실행 중 관리 파일을 수정해도 강제 갱신은 원본으로 덮어쓴다.
+앱이 추가한 훅·프로젝트 신뢰·로컬 MCP 설정도 자동 병합하지 않는다.
+
+적용 전 차이 확인과 유지할 값의 반영 기준은 [설정 원본과 적용](../configuration/management.md)을 따른다.
+프로젝트의 Codex 설정과 홈 템플릿은 별도 파일이다. 양쪽을 바꾸는 요청일 때 각각 확인한다.
+Codex 설정의 기존 샘플 주석과 섹션을 보존하며 활성 키만 남기는 방식으로 다시 직렬화하지 않는다.
+
+## 구현 근거
+
+- [Claude 설정](../../home/dot_claude/settings.json.tmpl), [Codex 홈 설정](../../home/dot_codex/config.toml.tmpl), [Codex 프로젝트 설정](../../.codex/config.toml)
+- [Antigravity 설정](../../home/dot_gemini/antigravity-cli/private_settings.json.tmpl), [Kimi 설정](../../home/dot_kimi-code/config.toml)
+- [Kiro 설정](../../home/dot_kiro/settings/private_cli.json.tmpl), [사용자 에이전트](../../home/dot_kiro/agents/yolo.json.tmpl), [omp 설정](../../home/dot_omp/agent/config.yml)

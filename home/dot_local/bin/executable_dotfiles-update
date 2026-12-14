@@ -51,5 +51,6 @@ echo "[dotfiles-update] fetching and applying source updates"
 chezmoi update --no-tty --force
 
 echo "[dotfiles-update] verifying managed targets"
-chezmoi verify
+# 매번 실행하는 스크립트는 상태 비교에서 제외, 파일 불일치는 계속 검사
+chezmoi verify --exclude=scripts
 echo "[dotfiles-update] complete"
