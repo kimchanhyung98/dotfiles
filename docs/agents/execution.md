@@ -51,6 +51,8 @@ Kiro의 사용자 에이전트에 포함된 프롬프트는 원본 파일의 스
 Codex, Antigravity와 Kiro의 설정에는 chezmoi `private_` 속성을 사용한다.
 Codex CLI의 인증 저장 방식은 기본값인 `file`을 사용하며 저장된 인증 정보 자체는 관리하지 않는다.
 Codex 홈 설정을 갱신할 때 기존 프로젝트별 `trust_level` 값인 `trusted`와 `untrusted`만 유지한다.
+설정이 심볼릭 링크이면 대상 파일에서 신뢰 기록을 읽고 링크만 일반 파일로 교체한다.
+링크 대상이 없거나 일반 파일이 아니면 링크를 그대로 두고 적용을 중단한다.
 `~/.codex/config.toml`의 TOML 문법이 잘못되면 `--force`로도 파일을 덮어쓰지 않는다.
 오류 메시지에 표시된 줄을 고친 뒤 `chezmoi apply`를 다시 실행한다.
 Kimi·omp가 실행 중 관리 파일을 수정해도 강제 갱신은 원본으로 덮어쓴다.

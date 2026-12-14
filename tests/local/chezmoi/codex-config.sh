@@ -78,6 +78,7 @@ extra = true
 [hooks.state.example]
 enabled = true
 EOF
+cp "$codex_config" "$test_home/linked.toml"
 run_chezmoi "$test_home" apply --force --include=files "$codex_config"
 run_chezmoi "$test_home" execute-template --with-stdin \
     '{{ fromToml .chezmoi.stdin | toJson }}' < "$codex_config" \
@@ -90,12 +91,32 @@ run_chezmoi "$test_home" execute-template --with-stdin \
     ' >/dev/null
 run_chezmoi "$test_home" verify "$codex_config"
 
+# 심볼릭 링크에서도 같은 신뢰 기록을 읽고 링크 대상은 수정하지 않는다.
+mv "$codex_config" "$test_home/expected.toml"
+ln -s ../linked.toml "$codex_config"
+run_chezmoi "$test_home" apply --force --include=files "$codex_config"
+test ! -L "$codex_config"
+cmp "$test_home/expected.toml" "$codex_config"
+grep -Fxq 'model = "local"' "$test_home/linked.toml"
+
+expect_apply_failure() {
+    if run_chezmoi "$test_home" apply --force --include=files "$codex_config" 2>"$test_home/apply.log"; then
+        echo 'invalid Codex config was accepted' >&2
+        exit 1
+    fi
+    grep -Fq '.codex/config.toml' "$test_home/apply.log"
+}
+
 # 신뢰 기록을 파싱할 수 없으면 강제 적용도 기존 파일을 보존해야 한다.
 printf '\n[projects\n' >> "$codex_config"
 cp "$codex_config" "$test_home/invalid.toml"
-if run_chezmoi "$test_home" apply --force --include=files "$codex_config" 2>"$test_home/apply.log"; then
-    echo 'invalid Codex config was accepted' >&2
-    exit 1
-fi
-grep -Fq '.codex/config.toml' "$test_home/apply.log"
+expect_apply_failure
 cmp "$test_home/invalid.toml" "$codex_config"
+
+# 잘못된 TOML, 없는 파일, 디렉터리를 가리키는 링크는 교체하지 않는다.
+for target in ../invalid.toml ../missing.toml ../.codex; do
+    unlink "$codex_config"
+    ln -s "$target" "$codex_config"
+    expect_apply_failure
+    test "$(readlink "$codex_config")" = "$target"
+done
