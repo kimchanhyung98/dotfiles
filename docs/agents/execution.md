@@ -9,7 +9,7 @@
 |---|---|---|
 | Claude Code | `opus`, advisor `opus`, effort `xhigh` | 한국어, thinking 활성화, 원격 제어 비활성화 |
 | Codex | `gpt-6.3-astra`, effort `xhigh`, plan effort `ultra` | 로컬 기억과 context management 활성화, 재개 시 저장된 작업 디렉터리 사용 |
-| Antigravity | `gemini-3.8-flash-high` | 피드백 설문 비활성화 |
+| Antigravity | `gemini-4-carbon-high` | 피드백 설문 비활성화 |
 | Kimi Code | `kimi-code/k3.1-pro`, effort `high` | plan 모드 기본값, 텔레메트리 비활성화 |
 | Kiro CLI | `claude-opus-5`, effort `xhigh` | `yolo` 에이전트, 텔레메트리·콘텐츠 공유 비활성화 |
 | omp | `modelRoles`로 역할별 지정 | advisor, 대체 모델 순서, 편집 시 LSP 진단 활성화 |

@@ -1,8 +1,7 @@
 {{- /* ~/.gemini/antigravity-cli/settings.json — Antigravity CLI 핵심 설정 (기본 모델, 영구 자율 실행 권한 정책, 설문 비활성화) */ -}}
 {
-  "model": "gemini-3.8-flash-high",
-  "toolPermission": "always-proceed",
   "artifactReviewPolicy": "always-proceed",
+  "model": "gemini-4-carbon-high",
   "permissions": {
     "allow": [
       "command(*)",
@@ -13,5 +12,6 @@
       "mcp(*)"
     ]
   },
-  "showFeedbackSurvey": false
+  "showFeedbackSurvey": false,
+  "toolPermission": "always-proceed"
 }

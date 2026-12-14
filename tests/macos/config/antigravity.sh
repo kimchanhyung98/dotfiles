@@ -14,7 +14,7 @@ run_chezmoi "$test_home" execute-template \
     < "$repo_dir/home/dot_gemini/antigravity-cli/private_settings.json.tmpl" > "$rendered"
 
 jq empty "$rendered"
-jq -e '.model == "gemini-3.8-flash-high"' "$rendered" >/dev/null
+jq -e '.model == "gemini-4-carbon-high"' "$rendered" >/dev/null
 jq -e '.toolPermission == "always-proceed"' "$rendered" >/dev/null
 jq -e '.artifactReviewPolicy == "always-proceed"' "$rendered" >/dev/null
 jq -e '
