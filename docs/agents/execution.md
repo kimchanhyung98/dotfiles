@@ -8,7 +8,7 @@
 | 도구 | 모델·추론 선언 | 상태·사용 방식 |
 |---|---|---|
 | Claude Code | `opus`, advisor `opus`, effort `xhigh` | 한국어, thinking 활성화, 원격 제어 비활성화 |
-| Codex | `gpt-6-astra`, effort `xhigh`, plan effort `ultra` | 로컬 기억과 context management 활성화, 재개 시 저장된 작업 디렉터리 사용 |
+| Codex | `gpt-6.3-astra`, effort `xhigh`, plan effort `ultra` | 로컬 기억과 context management 활성화, 재개 시 저장된 작업 디렉터리 사용 |
 | Antigravity | `gemini-3.8-flash-high` | 피드백 설문 비활성화 |
 | Kimi Code | `kimi-code/k3.1-pro`, effort `high` | plan 모드 기본값, 텔레메트리 비활성화 |
 | Kiro CLI | `claude-opus-5`, effort `xhigh` | `yolo` 에이전트, 텔레메트리·콘텐츠 공유 비활성화 |
@@ -49,7 +49,7 @@ Kiro의 사용자 에이전트에 포함된 프롬프트는 원본 파일의 스
 | omp | `~/.omp/agent/config.yml` | `agent.db`, `models.yml`, `RULES.md` |
 
 Antigravity와 Kiro의 설정에는 chezmoi `private_` 속성을 사용한다.
-Codex의 인증 저장 방식 선언은 `auto`이며 저장된 인증 정보 자체는 관리하지 않는다.
+Codex CLI의 인증 저장 방식은 기본값인 `file`을 사용하며 저장된 인증 정보 자체는 관리하지 않는다.
 Kimi·omp가 실행 중 관리 파일을 수정해도 강제 갱신은 원본으로 덮어쓴다.
 앱이 추가한 훅·프로젝트 신뢰·로컬 MCP 설정도 자동 병합하지 않는다.
 

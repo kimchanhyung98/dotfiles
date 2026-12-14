@@ -19,7 +19,7 @@ cmp "$source_config" "$codex_config"
 run_chezmoi "$test_home" execute-template --with-stdin \
     '{{ fromToml .chezmoi.stdin | toJson }}' < "$codex_config" \
     | jq -e '
-        .model == "gpt-6-astra" and
+        .model == "gpt-6.3-astra" and
         .model_reasoning_effort == "xhigh" and
         .plan_mode_reasoning_effort == "ultra" and
         .default_permissions == ":danger-full-access" and
@@ -27,7 +27,7 @@ run_chezmoi "$test_home" execute-template --with-stdin \
         .allow_login_shell == false and
         (has("sandbox_mode") | not) and
         (has("sandbox_workspace_write") | not) and
-        .cli_auth_credentials_store == "auto" and
+        (has("cli_auth_credentials_store") | not) and
         .web_search == "live" and
         .agents.max_concurrent_threads_per_session == 12 and
         .agents.max_depth == 2 and
@@ -57,6 +57,7 @@ run_chezmoi "$test_home" execute-template --with-stdin \
 # Keep the official sample, including unused examples, as the comparison baseline.
 grep -Fxq '# Core Model Selection' "$codex_config"
 grep -Fxq '# max_context_tokens = 2000' "$codex_config"
+grep -Fxq '# cli_auth_credentials_store = "auto"' "$codex_config"
 grep -Fxq '# Canonical case-insensitive filters. "include" entries create an allowlist.' "$codex_config"
 grep -Fxq '# [mcp_servers.github.oauth]' "$codex_config"
 grep -Fxq '# OpenTelemetry (OTEL) - disabled by default' "$codex_config"
