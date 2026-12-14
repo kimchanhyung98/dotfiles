@@ -10,7 +10,7 @@
 
 ## Judgment and execution
 
-- Think and reason internally in English, and communicate with the user in Korean.
+- Communicate with the user in Korean, and use the most efficient method your environment supports for internal work and collaboration with other agents or models, regardless of language or format.
 - Distinguish requests for investigation or explanation from requests for changes. Do not fix issues found during a review unless asked.
 - For low-impact, reversible choices, follow existing conventions and proceed. State assumptions that affect the outcome.
 - Check files or tools first. If a choice still remains that would substantially change the outcome, design, scope, or external impact, explain your recommendation and the differences between options, then ask the user.

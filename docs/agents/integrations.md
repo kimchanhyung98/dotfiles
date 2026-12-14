@@ -64,5 +64,5 @@ CLI가 출력한 권한과 재실행 명령을 확인한 뒤 승인하고 다시
 ## 구현 근거
 
 - [Claude 연결](../../home/.chezmoiscripts/darwin/run_once_11-ai-claude.sh.tmpl), [Linux 설치·연결](../../home/.chezmoiscripts/linux/run_once_04-ai-tools.sh.tmpl)
-- [Copilot MCP](../../home/dot_copilot/mcp-config.json.tmpl), [Antigravity MCP](../../home/dot_gemini/config/mcp_config.json.tmpl), [Codex 확장](../../home/dot_codex/config.toml.tmpl)
+- [Copilot MCP](../../home/dot_copilot/mcp-config.json.tmpl), [Antigravity MCP](../../home/dot_gemini/config/mcp_config.json.tmpl), [Codex 확장](../../home/dot_codex/private_config.toml.tmpl)
 - [작업 앱 확장 설치](../../home/.chezmoiscripts/darwin/run_onchange_after_10-orca-plugins.sh.tmpl), [연결·승인 검사](../../tests/macos/apps/orca.sh)
