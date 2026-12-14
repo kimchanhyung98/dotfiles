@@ -11,7 +11,6 @@
 | `00-core.zsh` | 기록 10,000개, 셸 간 기록 공유, 중복·공백 시작 명령의 기록 규칙, Emacs 편집 키 |
 | `10-env.zsh` | 미설정된 `LANG`, `EDITOR`, `VISUAL`의 기본값 |
 | `20-path.zsh` | Homebrew 환경과 사용자 실행 경로 |
-| `40-completion.zsh` | 플러그인 초기화 전 완성 설정을 둘 위치 |
 | `50-plugins.zsh` | Oh My Zsh, Git, 자동 제안과 구문 강조 |
 | `60-tools.zsh` | direnv, mise, fzf, Bun, zoxide와 Kimi 실행 경로 |
 | `70-aliases.zsh` | 파일 탐색과 Git 단축 명령 |
