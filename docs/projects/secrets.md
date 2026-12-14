@@ -62,4 +62,4 @@ Zsh는 읽을 수 있는 `~/.config/zsh/secrets.local.zsh`가 있으면 마지�
 ## 구현 근거
 
 - [환경 파일 준비](../../home/dot_local/bin/executable_projects-doppler-sync), [생성·보존 검사](../../tests/local/projects/doppler-sync.sh)
-- [개인 셸 비밀 로드](../../home/dot_config/zsh/80-secrets.zsh), [배포 제외](../../home/.chezmoiignore)
+- [개인 셸 비밀 로드](../../home/dot_config/zsh/60-secrets.zsh), [배포 제외](../../home/.chezmoiignore)

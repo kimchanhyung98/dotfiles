@@ -11,10 +11,10 @@
 | `00-core.zsh` | 기록 10,000개, 셸 간 기록 공유, 중복·공백 시작 명령의 기록 규칙, Emacs 편집 키 |
 | `10-env.zsh` | 미설정된 `LANG`, `EDITOR`, `VISUAL`의 기본값 |
 | `20-path.zsh` | Homebrew 환경과 사용자 실행 경로 |
-| `50-plugins.zsh` | Oh My Zsh, Git, 자동 제안과 구문 강조 |
-| `60-tools.zsh` | direnv, mise, fzf, Bun, zoxide와 Kimi 실행 경로 |
-| `70-aliases.zsh` | 파일 탐색과 Git 단축 명령 |
-| `80-secrets.zsh` | 로컬 전용 환경 변수 파일 로드 |
+| `30-plugins.zsh` | Oh My Zsh, Git, 자동 제안과 구문 강조 |
+| `40-tools.zsh` | direnv, mise, fzf, Bun, zoxide와 Kimi 실행 경로 |
+| `50-aliases.zsh` | 파일 탐색과 Git 단축 명령 |
+| `60-secrets.zsh` | 로컬 전용 환경 변수 파일 로드 |
 
 `LANG`이 없으면 설치된 로케일 중 `en_US.UTF-8`, `C.UTF-8` 순으로 선택한다.
 편집기 기본값은 `vim`이며 기존 `EDITOR`·`VISUAL` 값을 유지한다.

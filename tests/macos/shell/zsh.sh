@@ -98,5 +98,15 @@ routing_output="$(
 )"
 test "$routing_output" = "$(printf 'brew update\nbrew upgrade jq')"
 
+# 이전 모듈만 제거하고 로컬 전용 설정을 보존한다.
+zsh_dir="$test_home/.config/zsh"
+old_modules=(30-functions 40-completion 50-plugins 60-tools 70-aliases 80-secrets)
+for module in "${old_modules[@]}"; do
+    touch "$zsh_dir/$module.zsh"
+done
+touch "$zsh_dir/secrets.local.zsh"
 run_chezmoi "$test_home" apply --include=remove
-test ! -e "$test_home/.config/zsh/30-functions.zsh"
+for module in "${old_modules[@]}"; do
+    test ! -e "$zsh_dir/$module.zsh"
+done
+test -f "$zsh_dir/secrets.local.zsh"
