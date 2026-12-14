@@ -19,11 +19,23 @@ eval "$({{ $homebrewPrefix }}/bin/brew shellenv)"
 
 # Brewfile 기반 Homebrew 패키지 일괄 설치/동기화
 BREWFILE="{{ .chezmoi.sourceDir }}/Brewfile"
+applications="/Applications"
+
+skip_external_cask() {
+    local token="$1" app="$applications/$2.app" bundle_id="$3"
+    if [ -x "$app/Contents/MacOS/$2" ] &&
+        [ "$(plutil -extract CFBundleIdentifier raw -o - "$app/Contents/Info.plist" 2>/dev/null)" = "$bundle_id" ] &&
+        ! brew list --cask --versions "$token" >/dev/null 2>&1; then
+        export HOMEBREW_BUNDLE_CASK_SKIP="${HOMEBREW_BUNDLE_CASK_SKIP:+$HOMEBREW_BUNDLE_CASK_SKIP }$token"
+    fi
+}
 
 run_homebrew_bundle() {
     local brew_skip="${HOMEBREW_BUNDLE_BREW_SKIP:-}"
 
-    if grep -Fq 'cask "stablyai/orca/orca"' "$BREWFILE"; then
+    skip_external_cask orca Orca com.stablyai.orca
+    skip_external_cask stats Stats eu.exelban.Stats
+    if grep -Fq 'cask "stablyai/orca/orca"' "$BREWFILE" && [[ " ${HOMEBREW_BUNDLE_CASK_SKIP:-} " != *" orca "* ]]; then
         if ! brew tap stablyai/orca; then
             echo "[brew-packages][error] failed to tap Orca repository" >&2
             exit 1

@@ -34,7 +34,10 @@ fi
 # - Preserve remote credentials managed by the app, then import baseline settings.
 if [ -f "$STATS_CONFIG" ]; then
     echo "[app-settings][stats] import defaults"
-    killall Stats 2>/dev/null || true
+    restart_stats=false
+    if killall Stats 2>/dev/null; then
+        restart_stats=true
+    fi
 
     STATS_TEMP_DIR="$(mktemp -d)"
     chmod 0700 "$STATS_TEMP_DIR"
@@ -57,6 +60,9 @@ if [ -f "$STATS_CONFIG" ]; then
     fi
 
     defaults import eu.exelban.Stats "$STATS_IMPORT_PLIST"
+    if [ "$restart_stats" = true ]; then
+        open -g -b eu.exelban.Stats
+    fi
     rm -rf "$STATS_TEMP_DIR"
     STATS_TEMP_DIR=""
 else
