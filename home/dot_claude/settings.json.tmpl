@@ -105,4 +105,5 @@
   "autoUpdatesChannel": "latest",
   "skipDangerousModePermissionPrompt": true,
   "disableRemoteControl": true
+  {{- template "orca-hooks" (dict "os" .chezmoi.os "agent" "claude" "path" (joinPath .chezmoi.destDir ".claude/settings.json")) }}
 }

@@ -30,6 +30,14 @@ trust_level = "untrusted"
 extra = true
 [hooks.state.example]
 enabled = true
+[hooks.state.invalid]
+trusted_hash = "invalid"
+[hooks.state."/tmp/one.with spaces/.codex/hooks.json:stop:0:0"]
+trusted_hash = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+enabled = false
+extra = true
+[hooks.state."/tmp/two/.codex/hooks.json:stop:0:0"]
+trusted_hash = "sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
 EOF
 cp "$test_home/local.toml" "$codex_config"
 run_chezmoi "$test_home" apply --force --include=files "$codex_config"
@@ -40,6 +48,9 @@ done | jq -es '
     .[1] == (.[0] | .projects = {
         "/tmp/one.with spaces": {trust_level: "trusted"},
         "/tmp/two": {trust_level: "untrusted"}
+    } | .hooks.state = {
+        "/tmp/one.with spaces/.codex/hooks.json:stop:0:0": {trusted_hash: ("sha256:" + ("a" * 64)), enabled: false},
+        "/tmp/two/.codex/hooks.json:stop:0:0": {trusted_hash: ("sha256:" + ("b" * 64))}
     })
 ' >/dev/null
 run_chezmoi "$test_home" verify "$codex_config"

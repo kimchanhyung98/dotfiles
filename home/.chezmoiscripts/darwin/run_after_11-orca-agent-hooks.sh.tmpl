@@ -1,0 +1,15 @@
+#!/bin/bash
+# 에이전트 설정을 배포한 뒤 누락된 Orca 상태 훅을 다시 등록한다.
+set -euo pipefail
+
+{{ if eq .chezmoi.os "darwin" -}}
+export PATH="{{ .homebrewPrefix }}/bin:$PATH:/Applications/Orca.app/Contents/Resources/bin"
+
+if ! orca agent hooks on --json | jq -e '
+    .ok == true and .result.enabled == true and
+    all(.result.statuses[]; .state != "partial" and .state != "error")
+' >/dev/null; then
+    echo "[orca-hooks][error] Check registration with orca agent hooks status --json" >&2
+    exit 1
+fi
+{{ end -}}

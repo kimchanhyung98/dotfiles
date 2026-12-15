@@ -1349,6 +1349,16 @@ default_tools_approval_mode = "writes" # auto | prompt | writes | approve
 trust_level = {{ $settings.trust_level | quote }}
 {{- end }}
 {{- end }}
+{{- range $id, $state := dig "hooks" "state" (dict) $local }}
+{{- if regexMatch "^sha256:[a-f0-9]{64}$" (get $state "trusted_hash" | default "") }}
+
+[hooks.state.{{ $id | toJson }}]
+{{- if hasKey $state "enabled" }}
+enabled = {{ $state.enabled | toJson }}
+{{- end }}
+trusted_hash = {{ $state.trusted_hash | quote }}
+{{- end }}
+{{- end }}
 {{- end }}
 
 ################################################################################

@@ -75,3 +75,11 @@ pattern = "AgentSwarm"
 [[permission.rules]]
 decision = "deny"
 pattern = "Bash(rm -rf*)"
+{{- $path := joinPath .chezmoi.destDir ".kimi-code/config.toml" -}}
+{{- $file := lstat $path -}}
+{{- if and (eq .chezmoi.os "darwin") $file (eq $file.type "file") -}}
+{{- with include $path | regexFind `(?ms)^# >>> orca-managed-kimi-hooks [^\n]*>>>\n.*?^# <<< orca-managed-kimi-hooks <<<$` }}
+
+{{ . }}
+{{- end }}
+{{- end }}

@@ -1,0 +1,19 @@
+{{- /* 훅을 다시 등록하면 hooks가 statusLine 뒤에 올 수 있으므로 원래 키 순서를 유지한다. */ -}}
+{{- $file := lstat .path -}}
+{{- if and (eq .os "darwin") $file (eq $file.type "file") -}}
+{{- $filter := `def orca: (.command // "" | contains("/.orca/agent-hooks/\($agent)-hook.sh"));
+  with_entries(
+    if .key == "hooks" then
+      .value |= map_values(map(
+        if .hooks then .hooks |= map(select(orca)) | select(.hooks | length > 0)
+        else select(orca) end
+      ) | select(length > 0)) | select(.value | length > 0)
+    else
+      select($agent == "claude" and .key == "statusLine" and .value.type == "command"
+        and (.value.command // "" | contains("/.orca/agent-hooks/claude-statusline.sh")))
+    end
+  ) | select(length > 0)` -}}
+{{- with output "jq" "-M" "--arg" "agent" .agent $filter .path | trim -}},
+{{ trimPrefix "{\n" . | trimSuffix "\n}" }}
+{{- end -}}
+{{- end -}}

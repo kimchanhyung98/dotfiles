@@ -288,4 +288,5 @@
   },
   "includeMcpJson": true,
   "model": null
+  {{- template "orca-hooks" (dict "os" .chezmoi.os "agent" "kiro" "path" (joinPath .chezmoi.destDir ".kiro/agents/yolo.json")) }}
 }

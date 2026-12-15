@@ -57,8 +57,15 @@ CLI가 출력한 권한과 재실행 명령을 확인한 뒤 승인하고 다시
 한 확장이 실패해도 나머지를 처리하며, 승인 대기만 있으면 3, 일반 오류가 있으면 1로 종료한다.
 실패한 적용은 다음 실행에서 누락된 항목을 다시 시도한다.
 
-작업 앱이 에이전트 설정에 추가한 훅과 신뢰 상태는 로컬 값이다.
-관리 파일을 덮어쓰기 전에 [설정 차이](../configuration/management.md)를 확인한다.
+## Orca 상태 훅
+
+macOS에서 전체 `chezmoi apply`를 실행하면 설정 배포 후 `orca agent hooks on --json`으로 상태 훅을 등록한다.
+Orca에서 훅을 꺼도 다음 전체 적용 때 다시 켜진다.
+Claude·Kimi·Kiro 설정에는 Orca가 생성한 훅을 유지하고 Gemini의 `~/.gemini/settings.json`은 삭제하지 않는다.
+Claude의 `statusLine`은 Orca의 `claude-statusline.sh`를 호출하는 경우에만 유지한다.
+OpenCode 플러그인은 Orca가 생성하고 갱신하므로 macOS에서 `~/.config/opencode/plugins`는 chezmoi가 관리하지 않는다.
+등록에 실패하면 `orca agent hooks status --json`으로 에이전트별 상태를 확인한다.
+훅 등록과 Codex의 훅 신뢰 승인은 별개다.
 이 저장소는 작업 앱의 프로필 DB 복사나 복원 명령을 설정 배포 수단으로 사용하지 않는다.
 
 ## 구현 근거
@@ -66,3 +73,4 @@ CLI가 출력한 권한과 재실행 명령을 확인한 뒤 승인하고 다시
 - [Claude 연결](../../home/.chezmoiscripts/darwin/run_once_11-ai-claude.sh.tmpl), [Linux 설치·연결](../../home/.chezmoiscripts/linux/run_once_04-ai-tools.sh.tmpl)
 - [Copilot MCP](../../home/dot_copilot/mcp-config.json.tmpl), [Antigravity MCP](../../home/dot_gemini/config/mcp_config.json.tmpl), [Codex 확장](../../home/dot_codex/private_config.toml.tmpl)
 - [작업 앱 확장 설치](../../home/.chezmoiscripts/darwin/run_onchange_after_10-orca-plugins.sh.tmpl), [연결·승인 검사](../../tests/macos/apps/orca.sh)
+- [Orca 상태 훅 등록](../../home/.chezmoiscripts/darwin/run_after_11-orca-agent-hooks.sh.tmpl), [Orca 공식 문서](https://orca.dev/docs/agents/hooks-memory)
