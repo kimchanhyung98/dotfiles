@@ -27,6 +27,7 @@ case "${1:-}" in
         printf 'export PATH="%s/bin:$PATH"\n' "$HOMEBREW_PREFIX"
         ;;
     bundle)
+        test "${HOMEBREW_BUNDLE_CASK_SKIP:-}" = "${EXPECTED_CASK_SKIP:-}"
         if [ "${2:-}" = "check" ]; then
             test "${BREW_FAIL:-}" != "check"
             test -f "$BUNDLE_STATE"
@@ -54,8 +55,10 @@ case "${1:-}" in
             grep -q '^brew "xcodes"' "$bundle_file"
             grep -q '^cask "ghostty"' "$bundle_file"
             grep -q '^cask "stablyai/orca/orca"' "$bundle_file"
-            test -f "$TAP_STATE"
-            test -f "$TRUST_STATE"
+            if [[ " ${EXPECTED_CASK_SKIP:-} " != *" orca "* ]]; then
+                test -f "$TAP_STATE"
+                test -f "$TRUST_STATE"
+            fi
             grep -q '^brew "git"' "$bundle_file"
             grep -q '^brew "doppler"' "$bundle_file"
             printf 'brew bundle full\n' >> "$CALL_LOG"
@@ -65,6 +68,11 @@ case "${1:-}" in
         fi
         ;;
     list)
+        if [ "${2:-}" = --cask ]; then
+            test "$3" = --versions
+            test "$4" = "${MANAGED_CASK:-}"
+            exit
+        fi
         test "${2:-}" = "--formula"
         test "${3:-}" = "--versions"
         test "${4:-}" = "xcodes"
@@ -105,13 +113,14 @@ chmod +x "$homebrew_prefix/bin/brew" "$fake_bin/zb"
 rendered="$test_home/brew-packages.sh"
 run_chezmoi "$test_home" execute-template \
     < "$repo_dir/home/.chezmoiscripts/darwin/run_onchange_03-brew-packages.sh.tmpl" \
-    > "$rendered"
+    | sed "s|^applications=\"/Applications\"|applications=\"$test_home/Applications\"|" > "$rendered"
 
 run_sync() {
     HOME="$test_home" PATH="$fake_bin:/usr/bin:/bin" \
         HOMEBREW_PREFIX="$homebrew_prefix" \
         BUNDLE_STATE="$bundle_state" TAP_STATE="$tap_state" \
         TRUST_STATE="$trust_state" OUTDATED_STATE="$outdated_state" \
+        HOMEBREW_BUNDLE_CASK_SKIP="${INITIAL_CASK_SKIP:-}" \
         CALL_LOG="$call_log" bash "$rendered"
 }
 
@@ -162,6 +171,23 @@ for orca_fail in tap trust; do
     fi
     test ! -f "$bundle_state"
 done
+
+# 수동 설치 앱만 제외하고, 기존 제외 목록과 Homebrew 관리 앱은 유지한다.
+for app in Orca Stats; do
+    contents="$test_home/Applications/$app.app/Contents"
+    mkdir -p "$contents/MacOS"
+    ln -s /usr/bin/true "$contents/MacOS/$app"
+    plutil -create xml1 "$contents/Info.plist"
+done
+orca_info="$test_home/Applications/Orca.app/Contents/Info.plist"
+plutil -insert CFBundleIdentifier -string com.stablyai.orca "$orca_info"
+plutil -insert CFBundleIdentifier -string eu.exelban.Stats "$test_home/Applications/Stats.app/Contents/Info.plist"
+: > "$call_log"
+INITIAL_CASK_SKIP=other EXPECTED_CASK_SKIP='other orca stats' run_sync >/dev/null
+test "$(cat "$call_log")" = 'brew bundle full'
+MANAGED_CASK=orca EXPECTED_CASK_SKIP=stats run_sync >/dev/null
+plutil -replace CFBundleIdentifier -string other.orca "$orca_info"
+EXPECTED_CASK_SKIP=stats run_sync >/dev/null
 
 grep -Fq 'brew "pkgconf"' "$repo_dir/home/Brewfile"
 if grep -Fq 'brew "pkg-config"' "$repo_dir/home/Brewfile"; then

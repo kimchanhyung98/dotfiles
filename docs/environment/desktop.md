@@ -35,6 +35,7 @@ Rectangle 설정 원본을 `~/.config/rectangle/RectangleConfig.json`에 배포�
 ## 시스템 상태 표시
 
 Stats의 표시 설정 원본을 배포한 뒤 앱을 종료하고 `defaults import`로 반영한다.
+적용 전에 실행 중이던 Stats만 백그라운드에서 다시 연다.
 기존 `remote_id`, `access_token`, `refresh_token`은 로컬 설정에서 읽어 가져올 파일에 보존한다.
 임시 디렉터리와 파일은 사용자 전용 권한으로 만들고 작업 뒤 제거한다.
 

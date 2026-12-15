@@ -18,6 +18,9 @@ touch "$PROFILE_FILE"
 append_if_missing() {
     local line="$1"
     if ! grep -Fqx "$line" "$PROFILE_FILE" 2>/dev/null; then
+        if [ -n "$(tail -c 1 "$PROFILE_FILE")" ]; then
+            printf '\n' >> "$PROFILE_FILE"
+        fi
         echo "$line" >> "$PROFILE_FILE"
     fi
 }
@@ -25,18 +28,13 @@ append_if_missing() {
 # 기본 에디터
 # - vim을 EDITOR/VISUAL 환경 변수로 설정
 if command -v vim &>/dev/null; then
-    if ! grep -Fq 'export EDITOR="vim"' "$PROFILE_FILE" 2>/dev/null; then
-        echo "[system-baseline][editor] setting vim"
-        append_if_missing 'export EDITOR="vim"'
-        append_if_missing 'export VISUAL="vim"'
-    fi
+    append_if_missing 'export EDITOR="vim"'
+    append_if_missing 'export VISUAL="vim"'
 fi
 
 # PATH 설정
 # - ~/.local/bin을 PATH에 추가 (사용자 로컬 바이너리 경로)
 mkdir -p "$HOME/.local/bin"
-if ! grep -Fq 'export PATH="$HOME/.local/bin:$PATH"' "$PROFILE_FILE" 2>/dev/null; then
-    append_if_missing 'export PATH="$HOME/.local/bin:$PATH"'
-fi
+append_if_missing 'export PATH="$HOME/.local/bin:$PATH"'
 
 echo "[system-baseline][done]"

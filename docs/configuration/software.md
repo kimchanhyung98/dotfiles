@@ -23,6 +23,8 @@ Ubuntu의 `bat` 패키지가 `batcat`만 제공하면 `~/.local/bin/bat` 링크�
 
 macOS에서는 Brewfile 해시가 바뀌면 `brew bundle`로 누락 항목을 설치하고 기존 항목을 갱신한다.
 이미 설치된 `xcodes`는 갱신에서 제외한다.
+Homebrew 밖에서 설치한 Orca와 Stats는 실행 파일과 번들 ID를 확인한 뒤 설치와 최종 검사에서 제외한다.
+Homebrew로 설치한 두 앱은 계속 갱신한다.
 최종 `brew bundle check --no-upgrade`가 실패하면 적용도 실패한다.
 Orca는 `stablyai/orca` tap과 `stablyai/orca/orca` cask를 명시해 같은 이름의 다른 앱과 구분한다.
 

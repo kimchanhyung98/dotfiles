@@ -74,9 +74,10 @@ for command_name in orca open sleep; do
 done
 
 rendered="$test_home/orca-plugins.sh"
+app_bin="$test_home/Orca.app/Contents/Resources/bin"
 run_chezmoi "$test_home" execute-template \
     < "$repo_dir/home/.chezmoiscripts/darwin/run_onchange_after_10-orca-plugins.sh.tmpl" \
-    > "$rendered"
+    | sed "s|/Applications/Orca.app/Contents/Resources/bin|$app_bin|g" > "$rendered"
 bash -n "$rendered"
 
 reset_plugins() {
@@ -185,6 +186,12 @@ fi
 mv "$fake_bin/orca" "$test_home/orca-link"
 run_sync normal 1
 test ! -s "$call_log"
+mkdir -p "$app_bin"
+ln -s "$fake_bin/mock" "$app_bin/orca"
+reset_plugins
+run_sync normal 0
+test "$(grep -c '^orca:plugin install ' "$call_log")" -eq 7
+rm "$app_bin/orca"
 mv "$test_home/orca-link" "$fake_bin/orca"
 
 # 승인 대기 실패를 chezmoi가 완료로 기록하지 않고 다음 apply에서 재시도한다.

@@ -1,0 +1,84 @@
+documentation:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '{README,SECURITY,CODE_OF_CONDUCT}.md'
+          - 'docs/**'
+          - 'tests/README.md'
+          - '.github/docs/**'
+          - '.github/pull_request_template.md'
+          - '.husky/*.md'
+
+github_actions:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.github/workflows/**'
+          - '.github/labeler.yml'
+
+dependencies:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'package{,-lock}.json'
+          - '.github/dependabot.yml'
+          - '.chezmoiversion'
+          - 'home/{Brewfile,.chezmoiexternal.toml}'
+          - 'home/.chezmoiscripts/linux/*-install-packages.sh.tmpl'
+
+tests:
+  - changed-files:
+      - any-glob-to-any-file: 'tests/**'
+
+chezmoi:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '.chezmoi*'
+          - 'install.sh'
+          - 'home/.chezmoi*'
+          - 'home/.chezmoiscripts/**'
+          - 'tests/*/chezmoi/**'
+
+macos:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'home/.chezmoiscripts/darwin/**'
+          - 'home/Brewfile'
+          - 'home/Library/LaunchAgents/**'
+          - 'home/Pictures/Wallpapers/**'
+          - 'home/dot_config/{cmux,egasu,openusage,rectangle,stats,taskbar,tokscale}/**'
+          - 'home/dot_local/bin/executable_dotfiles-update'
+          - 'tests/macos/**'
+
+linux:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'home/.chezmoiscripts/linux/**'
+          - 'tests/{linux,codespaces}/**'
+
+shell:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'home/dot_zshrc*'
+          - 'home/dot_config/zsh/**'
+          - 'home/.chezmoiscripts/linux/*-shell-baseline.sh.tmpl'
+          - 'tests/*/shell/**'
+          - 'tests/lib/zsh-config.sh'
+
+agents:
+  - changed-files:
+      - any-glob-to-any-file:
+          - '{.claude,.codex,.hooks,.ruler}/**'
+          - '.github/agents/**'
+          - '.github/mcp.json'
+          - 'home/AGENTS.*'
+          - 'home/dot_{claude,codex,copilot,gemini,kimi-code,kiro,omp,ruler}/**'
+          - 'home/symlink_dot_skills'
+          - 'home/dot_local/bin/executable_skills-sync'
+          - 'home/.chezmoiscripts/**/*-{ai-*,skills,ruler-migrate}.sh.tmpl'
+          - 'tests/*/skills/**'
+
+projects:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'home/dot_git{config*,ignore_global}'
+          - 'home/dot_local/bin/executable_projects-*'
+          - 'home/.chezmoiscripts/**/*-{projects-bootstrap,git-baseline}.sh.tmpl'
+          - 'tests/*/projects/**'

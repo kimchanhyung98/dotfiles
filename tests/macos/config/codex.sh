@@ -12,7 +12,8 @@ configure_chezmoi_test_home "$test_home"
 codex_home="$test_home/.codex"
 mkdir -p "$codex_home"
 run_chezmoi "$test_home" apply --include=files "$codex_home/config.toml"
-cmp "$repo_dir/home/dot_codex/config.toml.tmpl" "$codex_home/config.toml"
+test "$(stat -f '%Lp' "$codex_home/config.toml")" = 600
+run_chezmoi "$test_home" verify "$codex_home/config.toml"
 
 cd "$test_home"
 env CODEX_HOME="$codex_home" codex app-server --strict-config --stdio </dev/null

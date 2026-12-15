@@ -14,7 +14,7 @@ run_chezmoi "$test_home" execute-template \
     < "$repo_dir/home/dot_gemini/antigravity-cli/private_settings.json.tmpl" > "$rendered"
 
 jq empty "$rendered"
-jq -e '.model == "gemini-3.8-flash-high"' "$rendered" >/dev/null
+jq -e '.model == "gemini-4-carbon-high"' "$rendered" >/dev/null
 jq -e '.toolPermission == "always-proceed"' "$rendered" >/dev/null
 jq -e '.artifactReviewPolicy == "always-proceed"' "$rendered" >/dev/null
 jq -e '
@@ -46,7 +46,7 @@ run_chezmoi "$test_home" apply "$test_home/.gemini/GEMINI.md"
 [ "$(readlink "$test_home/.gemini/GEMINI.md")" = "../AGENTS.md" ]
 
 # dangerous alias 대신 persistent 설정을 사용하므로 agy alias가 등록되지 않아야 함
-! grep -Fq "alias agy=" "$repo_dir/home/dot_config/zsh/70-aliases.zsh"
+! grep -Fq "alias agy=" "$repo_dir/home/dot_config/zsh/50-aliases.zsh"
 
 # 전역 MCP 설정 검증
 mcp_rendered="$test_home/mcp_config.json"

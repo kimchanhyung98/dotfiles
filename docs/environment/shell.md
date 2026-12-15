@@ -11,11 +11,10 @@
 | `00-core.zsh` | 기록 10,000개, 셸 간 기록 공유, 중복·공백 시작 명령의 기록 규칙, Emacs 편집 키 |
 | `10-env.zsh` | 미설정된 `LANG`, `EDITOR`, `VISUAL`의 기본값 |
 | `20-path.zsh` | Homebrew 환경과 사용자 실행 경로 |
-| `40-completion.zsh` | 플러그인 초기화 전 완성 설정을 둘 위치 |
-| `50-plugins.zsh` | Oh My Zsh, Git, 자동 제안과 구문 강조 |
-| `60-tools.zsh` | direnv, mise, fzf, Bun, zoxide와 Kimi 실행 경로 |
-| `70-aliases.zsh` | 파일 탐색과 Git 단축 명령 |
-| `80-secrets.zsh` | 로컬 전용 환경 변수 파일 로드 |
+| `30-plugins.zsh` | Oh My Zsh, Git, 자동 제안과 구문 강조 |
+| `40-tools.zsh` | direnv, mise, fzf, Bun, zoxide와 Kimi 실행 경로 |
+| `50-aliases.zsh` | 파일 탐색과 Git 단축 명령 |
+| `60-secrets.zsh` | 로컬 전용 환경 변수 파일 로드 |
 
 `LANG`이 없으면 설치된 로케일 중 `en_US.UTF-8`, `C.UTF-8` 순으로 선택한다.
 편집기 기본값은 `vim`이며 기존 `EDITOR`·`VISUAL` 값을 유지한다.
@@ -31,6 +30,7 @@ Bun이 설치돼 있으면 `~/.bun/bin`을 앞에 추가한다.
 Kimi의 기본 설치 경로 `~/.kimi-code/bin`은 뒤에 추가해 함께 설치된 검색 도구가 시스템 도구를 가리지 않게 한다.
 `KIMI_NO_MODIFY_PATH=1`로 설치기가 관리 중인 셸 파일을 다시 수정하지 않도록 한다.
 대화형 `brew`는 별도 래퍼 없이 Homebrew를 직접 실행한다.
+macOS에서 Cloudflare CLI(`cf`)를 설치한다.
 
 ## 로그인 환경
 

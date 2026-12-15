@@ -1,0 +1,13 @@
+#!/bin/bash
+set -euo pipefail
+
+{{ if eq .chezmoi.os "darwin" -}}
+eval "$({{ .homebrewPrefix }}/bin/brew shellenv)"
+{{ end -}}
+export PATH="$HOME/.local/bin:$PATH"
+
+if ! command -v cloudflare > /dev/null; then
+    npm install --global --prefix "$HOME/.local" cf@latest
+fi
+
+cloudflare --version

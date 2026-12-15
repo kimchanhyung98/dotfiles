@@ -24,5 +24,8 @@ LICENSE
 .git
 .github
 
+# 셸 시작 시 Oh My Zsh가 다시 만드는 캐시
+.oh-my-zsh/cache/**
+
 # Claude Code 런타임 데이터
 .claude.json
