@@ -43,7 +43,7 @@ macos:
           - 'home/Brewfile'
           - 'home/Library/LaunchAgents/**'
           - 'home/Pictures/Wallpapers/**'
-          - 'home/dot_config/{cmux,egasu,openusage,rectangle,stats,taskbar,tokscale}/**'
+          - 'home/dot_config/{cmux,egasu,rectangle,stats,taskbar,tokscale}/**'
           - 'home/dot_local/bin/executable_dotfiles-update'
           - 'tests/macos/**'
 

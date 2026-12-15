@@ -7,7 +7,7 @@
 exit 0
 {{ end }}
 
-set -eufo pipefail
+set -euo pipefail
 
 echo "[egasu][start]"
 
@@ -17,12 +17,15 @@ bundle_id="com.kimchanhyung98.openusage"
 config="$HOME/.config/egasu/egasu.plist"
 repo="kimchanhyung98/egasu"
 work_dir=""
+mounted=false
 
 cleanup_egasu() {
-    if [ -n "$work_dir" ]; then
-        hdiutil detach "$work_dir/mnt" >/dev/null 2>&1 || true
-        rm -rf "$work_dir"
+    [ -n "$work_dir" ] || return 0
+    if [ "$mounted" = true ] && ! hdiutil detach "$work_dir/mnt" >/dev/null; then
+        echo "[egasu][warning] could not detach $work_dir/mnt; keeping $work_dir" >&2
+        return 0
     fi
+    rm -rf "$work_dir"
 }
 trap cleanup_egasu EXIT
 
@@ -31,15 +34,23 @@ is_egasu() {
 }
 
 install_egasu() {
+    local release_url version
+    # 첫 설치 시 GitHub CLI 로그인 없이 공개 정식 릴리스를 받는다.
+    release_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest")" || return 1
+    version="${release_url##*/tag/v}"
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
     work_dir="$(mktemp -d "${app%/*}/.egasu-install.XXXXXX")" || return 1
-    PATH="{{ .homebrewPrefix }}/bin:$PATH" gh release download \
-        --repo "$repo" --pattern 'egasu-*.dmg' --output "$work_dir/egasu.dmg" || return 1
+    curl -fsSL -o "$work_dir/egasu.dmg" \
+        "https://github.com/$repo/releases/download/v$version/egasu-$version.dmg" || return 1
     mkdir -p "$work_dir/mnt" || return 1
     hdiutil attach -nobrowse -readonly -mountpoint "$work_dir/mnt" "$work_dir/egasu.dmg" >/dev/null || return 1
+    mounted=true
     ditto "$work_dir/mnt/egasu.app" "$work_dir/egasu.app" || return 1
     is_egasu "$work_dir/egasu.app" || return 1
     [ -x "$work_dir/egasu.app/Contents/MacOS/egasu" ] || return 1
+    codesign --verify --deep --strict -R="anchor apple generic and identifier \"$bundle_id\"" "$work_dir/egasu.app" || return 1
     mv -n "$work_dir/egasu.app" "${app%/*}/" || return 1
+    [ ! -e "$work_dir/egasu.app" ]
 }
 
 if [ -e "$app" ] || [ -L "$app" ]; then
@@ -60,7 +71,7 @@ elif ! install_egasu; then
     exit 1
 fi
 
-# 설정 baseline 덮어쓰기
+# 표시 설정만 가져오고 앱에서 관리하는 업데이트 설정은 유지한다.
 if [ -f "$config" ]; then
     echo "[egasu] import defaults"
     if [ -d "$app" ]; then

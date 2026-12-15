@@ -2,12 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>alwaysShowPacing</key>
-	<true/>
 	<key>appearance</key>
 	<string>system</string>
-	<key>density</key>
-	<string>compact</string>
 	<key>meterStyle</key>
 	<string>used</string>
 	<key>openusage.enabledProviders.v1</key>
@@ -235,8 +231,6 @@
 	ci50b2RheSIsIm9wZW5yb3V0ZXIud2VlayIsInphaS5zZXNzaW9uIiwiemFpLndlYlNl
 	YXJjaGVzIiwiemFpLndlZWtseSJd
 	</data>
-	<key>openusage.panel.height.customize</key>
-	<real>527</real>
 	<key>openusage.panel.height.dashboard</key>
 	<real>896</real>
 	<key>openusage.panel.height.settings</key>
@@ -245,6 +239,8 @@
 	<string>tokens</string>
 	<key>openusage.totalSpend.period</key>
 	<string>Today</string>
+	<key>paceMarks</key>
+	<true/>
 	<key>resetDisplayMode</key>
 	<string>absolute</string>
 	<key>timeFormat</key>

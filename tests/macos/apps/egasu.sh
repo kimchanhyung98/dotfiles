@@ -54,17 +54,32 @@ command_name="${0##*/}"
 printf '%s:%s\n' "$command_name" "$*" >> "$EGASU_CALL_LOG"
 
 case "$command_name" in
-    gh)
-        test "$#" -eq 8
-        test "$1 $2 $3 $4 $5 $6 $7" = 'release download --repo kimchanhyung98/egasu --pattern egasu-*.dmg --output'
-        test "$EGASU_FAILURE" != download || exit 1
-        touch "$8"
+    curl)
+        releases=https://github.com/kimchanhyung98/egasu/releases
+        test "$1 $2" = '-fsSL -o'
+        if [ "$3" = /dev/null ]; then
+            test "$4 $5 $6" = "-w %{url_effective} $releases/latest"
+            test "$EGASU_FAILURE" != lookup || exit 1
+            if [ "$EGASU_FAILURE" = tag ]; then
+                printf '%s' "$releases/tag/v1.1.6-beta.1"
+            else
+                printf '%s' "$releases/tag/v1.1.6"
+            fi
+        else
+            test "$4" = "$releases/download/v1.1.6/egasu-1.1.6.dmg"
+            test "$EGASU_FAILURE" != download || exit 1
+            touch "$3"
+        fi
         ;;
     hdiutil)
         if [ "$1" = attach ]; then
             test -f "$6"
             test "$4" = -mountpoint
+            test "$EGASU_FAILURE" != attach || exit 1
             mkdir -p "$5/egasu.app"
+        else
+            test "$1" = detach
+            test "$EGASU_FAILURE" != detach || exit 1
         fi
         ;;
     ditto)
@@ -75,6 +90,12 @@ case "$command_name" in
         if [ "$EGASU_FAILURE" = executable ]; then exit 0; fi
         touch "$2/Contents/MacOS/egasu"
         chmod +x "$2/Contents/MacOS/egasu"
+        ;;
+    codesign)
+        test "$1 $2 $3" = '--verify --deep --strict'
+        test "$4" = '-R=anchor apple generic and identifier "com.kimchanhyung98.openusage"'
+        test -x "$5/Contents/MacOS/egasu"
+        test "$EGASU_FAILURE" != signature
         ;;
     defaults)
         test "$1" = "import"
@@ -97,9 +118,7 @@ esac
 EOF
 
 chmod +x "$fake_bin/command"
-mkdir -p "$test_home/homebrew/bin"
-ln -s "$fake_bin/command" "$test_home/homebrew/bin/gh"
-for command_name in hdiutil ditto defaults pkill killall open; do
+for command_name in curl hdiutil ditto codesign defaults pkill killall open; do
     ln -s command "$fake_bin/$command_name"
 done
 
@@ -128,7 +147,7 @@ run_installer() {
         "$@"
 }
 
-for failure in download copy bundle executable; do
+for failure in lookup tag download attach copy bundle executable signature; do
     : > "$call_log"
     if [ "$failure" = bundle ]; then
         plutil -replace CFBundleIdentifier -string com.example.invalid "$info_plist"
@@ -141,7 +160,11 @@ for failure in download copy bundle executable; do
     grep -Fq 'retry with chezmoi apply' "$test_home/failure.log"
     test ! -e "$test_app"
     test -z "$(find "$test_home/Applications" -name '.egasu-install.*' -print)"
-    test "$(grep -c '^gh:' "$call_log")" -eq 1
+    test "$(grep -c '^curl:.*releases/latest$' "$call_log")" -eq 1
+    case "$failure" in
+        copy|bundle|executable|signature) grep -q '^hdiutil:detach ' "$call_log" ;;
+        *) if grep -q '^hdiutil:detach ' "$call_log"; then exit 1; fi ;;
+    esac
     if grep -Eq '^(defaults|pkill|killall|open):' "$call_log"; then
         echo 'Installation failure changed settings or processes' >&2
         exit 1
@@ -156,7 +179,7 @@ cp "$info_plist" "$legacy_app/Contents/Info.plist"
 run_installer > "$test_home/legacy-run.log" 2>&1
 grep -Fq '[egasu] legacy OpenUsage.app found' "$test_home/legacy-run.log"
 test ! -e "$test_app"
-if grep -Eq '^(gh|hdiutil|ditto|pkill|killall|open):' "$call_log"; then
+if grep -Eq '^(curl|hdiutil|ditto|codesign|pkill|killall|open):' "$call_log"; then
     echo 'egasu was installed or launched next to a legacy OpenUsage app' >&2
     exit 1
 fi
@@ -169,7 +192,9 @@ EGASU_OPEN_STATUS=1 run_installer > "$test_home/first-run.log" 2>&1
 
 test -d "$test_app"
 test -x "$test_app/Contents/MacOS/egasu"
-test "$(grep -c '^gh:release download ' "$call_log")" -eq 1
+test "$(grep -c '^curl:.*releases/download/' "$call_log")" -eq 1
+grep -q '^codesign:' "$call_log"
+grep -q '^hdiutil:detach ' "$call_log"
 grep -Fq 'defaults:import com.kimchanhyung98.openusage' "$call_log"
 grep -Fq "open:-g $test_app" "$call_log"
 grep -Fq '[egasu][warning] installed but could not launch automatically' "$test_home/first-run.log"
@@ -180,7 +205,7 @@ for installed_version in 0.1.0 1.0.0 2.0.0-beta.1; do
     : > "$call_log"
     run_installer > "$test_home/existing-run.log" 2>&1
     grep -Fq '[egasu] already installed; updates are managed in-app' "$test_home/existing-run.log"
-    if grep -Eq '^(gh|hdiutil|ditto):' "$call_log"; then
+    if grep -Eq '^(curl|hdiutil|ditto|codesign):' "$call_log"; then
         echo 'egasu checked or replaced an existing installation' >&2
         exit 1
     fi
@@ -207,14 +232,14 @@ grep -Fq 'retry with chezmoi apply' "$test_home/retry.log"
 : > "$call_log"
 apply_egasu > "$test_home/first-apply.log" 2>&1
 test -x "$test_app/Contents/MacOS/egasu"
-test "$(grep -c '^gh:release download ' "$call_log")" -eq 1
+test "$(grep -c '^curl:.*releases/download/' "$call_log")" -eq 1
 : > "$call_log"
 apply_egasu > "$test_home/repeated-apply.log" 2>&1
 test ! -s "$call_log"
 printf '\n# fixture source change\n' >> "$fixture_script"
 apply_egasu > "$test_home/changed-apply.log" 2>&1
 grep -q '^defaults:import com.kimchanhyung98.openusage ' "$call_log"
-if grep -Eq '^(gh|hdiutil|ditto):' "$call_log"; then exit 1; fi
+if grep -Eq '^(curl|hdiutil|ditto|codesign):' "$call_log"; then exit 1; fi
 
 : > "$call_log"
 plutil -replace CFBundleIdentifier -string com.example.invalid "$test_app/Contents/Info.plist"
@@ -254,3 +279,10 @@ kill -0 "$dev_pid"
 kill "$dev_pid"
 wait "$dev_pid" 2>/dev/null || true
 test_processes=""
+
+# 분리되지 않은 볼륨을 포함하는 임시 디렉터리는 삭제하지 않는다.
+rm -rf "$test_app"
+EGASU_FAILURE=detach run_installer > "$test_home/detach.log" 2>&1
+grep -Fq '[egasu][warning] could not detach' "$test_home/detach.log"
+test -d "$test_app"
+test -n "$(find "$test_home/Applications" -path '*/.egasu-install.*/mnt/egasu.app' -print)"
