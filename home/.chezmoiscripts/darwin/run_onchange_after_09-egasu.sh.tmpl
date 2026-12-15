@@ -1,0 +1,91 @@
+#!/bin/bash
+# egasu 최초 설치와 기본 설정 적용. 이후 업데이트는 인앱에서 처리한다.
+#
+# egasu config hash: {{ include "dot_config/egasu/egasu.plist" | sha256sum }}
+
+{{ if ne .chezmoi.os "darwin" }}
+exit 0
+{{ end }}
+
+set -euo pipefail
+
+echo "[egasu][start]"
+
+app="/Applications/egasu.app"
+legacy_app="${app%/*}/OpenUsage.app"
+bundle_id="com.kimchanhyung98.openusage"
+config="$HOME/.config/egasu/egasu.plist"
+repo="kimchanhyung98/egasu"
+work_dir=""
+mounted=false
+
+cleanup_egasu() {
+    [ -n "$work_dir" ] || return 0
+    if [ "$mounted" = true ] && ! hdiutil detach "$work_dir/mnt" >/dev/null; then
+        echo "[egasu][warning] could not detach $work_dir/mnt; keeping $work_dir" >&2
+        return 0
+    fi
+    rm -rf "$work_dir"
+}
+trap cleanup_egasu EXIT
+
+is_egasu() {
+    [ "$(plutil -extract CFBundleIdentifier raw -o - "$1/Contents/Info.plist" 2>/dev/null)" = "$bundle_id" ]
+}
+
+install_egasu() {
+    local release_url version
+    # 첫 설치 시 GitHub CLI 로그인 없이 공개 정식 릴리스를 받는다.
+    release_url="$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/$repo/releases/latest")" || return 1
+    version="${release_url##*/tag/v}"
+    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 1
+    work_dir="$(mktemp -d "${app%/*}/.egasu-install.XXXXXX")" || return 1
+    curl -fsSL -o "$work_dir/egasu.dmg" \
+        "https://github.com/$repo/releases/download/v$version/egasu-$version.dmg" || return 1
+    mkdir -p "$work_dir/mnt" || return 1
+    hdiutil attach -nobrowse -readonly -mountpoint "$work_dir/mnt" "$work_dir/egasu.dmg" >/dev/null || return 1
+    mounted=true
+    ditto "$work_dir/mnt/egasu.app" "$work_dir/egasu.app" || return 1
+    is_egasu "$work_dir/egasu.app" || return 1
+    [ -x "$work_dir/egasu.app/Contents/MacOS/egasu" ] || return 1
+    codesign --verify --deep --strict -R="anchor apple generic and identifier \"$bundle_id\"" "$work_dir/egasu.app" || return 1
+    mv -n "$work_dir/egasu.app" "${app%/*}/" || return 1
+    [ ! -e "$work_dir/egasu.app" ]
+}
+
+if [ -e "$app" ] || [ -L "$app" ]; then
+    if ! is_egasu "$app"; then
+        echo "[egasu][warning] unexpected bundle ID at $app; skip" >&2
+        exit 0
+    fi
+    if [ ! -x "$app/Contents/MacOS/egasu" ]; then
+        echo "[egasu][error] missing executable at $app" >&2
+        exit 1
+    fi
+    echo "[egasu] already installed; updates are managed in-app"
+elif is_egasu "$legacy_app"; then
+    # 인앱 업데이트가 이 앱을 egasu.app으로 바꾼다. 옆에 따로 설치하면 그 전환이 실패한다.
+    echo "[egasu] legacy OpenUsage.app found; the in-app update renames it"
+elif ! install_egasu; then
+    echo "[egasu][error] install failed; retry with chezmoi apply" >&2
+    exit 1
+fi
+
+# 표시 설정만 가져오고 앱에서 관리하는 업데이트 설정은 유지한다.
+if [ -f "$config" ]; then
+    echo "[egasu] import defaults"
+    if [ -d "$app" ]; then
+        pkill -f "^${app//./[.]}/Contents/MacOS/egasu([[:space:]]|$)" 2>/dev/null || true
+    fi
+    defaults import "$bundle_id" "$config"
+else
+    echo "[egasu][warning] config not found: $config"
+fi
+
+if [ -d "$app" ]; then
+    if ! open -g "$app"; then
+        echo "[egasu][warning] installed but could not launch automatically: $app" >&2
+    fi
+fi
+
+echo "[egasu][done]"
