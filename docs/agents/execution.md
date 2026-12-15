@@ -8,7 +8,7 @@
 | 도구 | 모델·추론 선언 | 상태·사용 방식 |
 |---|---|---|
 | Claude Code | `opus`, advisor `opus`, effort `xhigh` | 한국어, thinking 활성화, 원격 제어 비활성화 |
-| Codex | `gpt-6.3-astra`, effort `xhigh`, plan effort `ultra` | 로컬 기억과 context management 활성화, 재개 시 저장된 작업 디렉터리 사용 |
+| Codex | `gpt-6.3-astra`, effort `xhigh`, plan effort `ultra` | 로컬 메모리 활성화, 세션당 서브에이전트 최대 16개, 재개 시 저장된 작업 디렉터리 사용 |
 | Antigravity | `gemini-4-carbon-high` | 피드백 설문 비활성화 |
 | Kimi Code | `kimi-code/k3.1-pro`, effort `high` | plan 모드 기본값, 텔레메트리 비활성화 |
 | Kiro CLI | `claude-opus-5`, effort `xhigh` | `yolo` 에이전트, 텔레메트리·콘텐츠 공유 비활성화 |
@@ -49,7 +49,7 @@ Kiro의 사용자 에이전트에 포함된 프롬프트는 원본 파일의 스
 | omp | `~/.omp/agent/config.yml` | `agent.db`, `models.yml`, `RULES.md` |
 
 Codex, Antigravity와 Kiro의 설정에는 chezmoi `private_` 속성을 사용한다.
-Codex CLI의 인증 저장 방식은 기본값인 `file`을 사용하며 저장된 인증 정보 자체는 관리하지 않는다.
+Codex CLI는 `cli_auth_credentials_store = "file"`로 인증 정보를 파일에 저장하며 저장소에서 인증 정보 자체는 관리하지 않는다.
 Codex 홈 설정을 갱신할 때 기존 프로젝트별 `trust_level` 값인 `trusted`와 `untrusted`만 유지한다.
 설정이 심볼릭 링크이면 대상 파일에서 신뢰 기록을 읽고 링크만 일반 파일로 교체한다.
 링크 대상이 없거나 일반 파일이 아니면 링크를 그대로 두고 적용을 중단한다.

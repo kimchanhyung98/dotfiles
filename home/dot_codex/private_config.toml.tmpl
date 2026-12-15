@@ -18,17 +18,19 @@
 
 ################################################################################
 
-# Primary model used by Codex. Recommended example for most users: "gpt-5.6".
+# Primary model used by Codex. Example when available: "gpt-6.3-astra".
 
 model = "gpt-6.3-astra"
 
-# Communication style for supported models. Allowed values: none | friendly | pragmatic
+# Omit the built-in Personality section from model instructions. Default: unset.
 
-# personality = "pragmatic"
+# Legacy friendly and pragmatic values are accepted but no longer select a style.
+
+# personality = "none"
 
 # Optional model override for /review. Default: unset (uses current session model).
 
-# review_model = "gpt-5.6"
+# review_model = "gpt-6.3-astra"
 
 # Provider id selected from [model_providers]. Default: "openai".
 
@@ -42,6 +44,10 @@ model = "gpt-6.3-astra"
 
 # service_tier = "fast"
 
+# For Google Cloud Vertex AI, set model_provider = "gcp" above and configure
+
+# the project under [model_providers.gcp] below or set GOOGLE_CLOUD_PROJECT.
+
 # Optional manual model metadata. When unset, Codex uses model or preset defaults.
 
 # model_context_window = 128000 # tokens; default: auto for model
@@ -50,11 +56,21 @@ model = "gpt-6.3-astra"
 
 # model_auto_compact_token_limit_scope = "total" # total | body_after_prefix; default: total
 
+# Compact after a final response at 80% of the usable context window.
+
+# Leave unset or set to 0 to disable turn-end compaction.
+
+# model_post_turn_compact_threshold_percent = 80
+
 # tool_output_token_limit = 12000 # tokens stored per tool output
 
 # model_catalog_json = "/absolute/path/to/models.json" # optional startup-only model catalog override
 
 # background_terminal_max_timeout = 300000 # ms; max empty write_stdin poll window (default 5m)
+
+# Unload a thread after five minutes with no activity or subscribers (default: 60 seconds).
+
+# thread_unload_delay_secs = 300
 
 # log_dir = "/absolute/path/to/codex-logs" # log directory; setting explicitly enables codex-tui.log; default: "$CODEX_HOME/log"
 
@@ -66,26 +82,21 @@ model = "gpt-6.3-astra"
 
 ################################################################################
 
-# Reasoning effort: minimal | low | medium | high | xhigh
+# Reasoning effort advertised by the selected model; supported levels vary by model and client.
 
 model_reasoning_effort = "xhigh"
 
-# Optional override used when Codex runs in plan mode: none | minimal | low | medium | high | xhigh
+# Optional reasoning effort override for Plan mode; use a level supported by the selected model.
 
-# Local override: ultra is model-dependent and is not listed in the sample above.
 plan_mode_reasoning_effort = "ultra"
 
 # Reasoning summary: auto | concise | detailed | none
 
 model_reasoning_summary = "auto"
 
-# Text verbosity for GPT-5 family (Responses API): low | medium | high
+# Responses API verbosity (low | medium | high) uses the default for "gpt-6.3-astra" when unset.
 
 # model_verbosity = "medium"
-
-# Force enable or disable reasoning summaries for current model.
-
-# model_supports_reasoning_summaries = true
 
 ################################################################################
 
@@ -127,8 +138,6 @@ model_reasoning_summary = "auto"
 
 # When to ask for command approval:
 
-# - untrusted: only known-safe read-only commands auto-run; others prompt
-
 # - on-request: model decides when to ask (default)
 
 # - never: never prompt (risky)
@@ -163,6 +172,14 @@ approval_policy = "on-request"
 
 allow_login_shell = false
 
+# macOS only. Set in the execution host's $CODEX_HOME/config.toml, then restart Codex.
+
+# If true, already writable roots under CODEX_HOME can follow symlinks, including
+
+# targets outside CODEX_HOME or targets that change between commands.
+
+# allow_symlinked_codex_home = false
+
 # Filesystem/network sandbox policy for tool calls:
 
 # - read-only (default)
@@ -171,7 +188,6 @@ allow_login_shell = false
 
 # - danger-full-access (no sandbox; extremely risky)
 
-# Disabled because default_permissions selects the full-access profile below.
 # sandbox_mode = "read-only"
 
 # Named permissions profile to apply by default. Built-ins:
@@ -190,7 +206,7 @@ default_permissions = ":danger-full-access"
 
 # Where to persist CLI login credentials: file (default) | keyring | auto
 
-# cli_auth_credentials_store = "auto"
+cli_auth_credentials_store = "file"
 
 # Base URL for ChatGPT auth flow (not OpenAI API).
 
@@ -294,14 +310,6 @@ hide_agent_reasoning = false
 
 show_raw_agent_reasoning = false
 
-# Disable burst-paste detection in the TUI. Default: false
-
-disable_paste_burst = false
-
-# Track Windows onboarding acknowledgement (Windows only). Default: false
-
-# windows_wsl_setup_acknowledged = false
-
 # Check for updates on startup. Default: true
 
 check_for_update_on_startup = true
@@ -346,19 +354,11 @@ web_search = "live"
 
 # Maximum concurrently open spawned-agent threads, excluding the primary thread. When unset, Codex chooses the default.
 
-max_concurrent_threads_per_session = 12
-
-# Maximum nested spawn depth. Root session starts at depth 0. Default: 1
-
-max_depth = 2
-
-# Default timeout per worker for spawn_agents_on_csv jobs. When unset, the tool defaults to 1800 seconds.
-
-# job_max_runtime_seconds = 1800
+max_concurrent_threads_per_session = 16
 
 # Default model for spawned agents. An explicit spawn model takes precedence.
 
-# default_subagent_model = "gpt-5.6-terra"
+default_subagent_model = "gpt-6.3-astra"
 
 # Default reasoning effort for spawned agents. An explicit spawn effort takes precedence.
 
@@ -368,13 +368,17 @@ max_depth = 2
 
 # interrupt_message = true
 
+# Default budget for new goals and maximum allowed goal budget.
+
+# [goals]
+
+# max_goal_token_budget = 100000
+
 # [agents.reviewer]
 
 # description = "Find correctness, security, and test risks in code."
 
 # config_file = "./agents/reviewer.toml" # relative to the config.toml that defines it
-
-# nickname_candidates = ["Athena", "Ada"]
 
 ################################################################################
 
@@ -390,11 +394,19 @@ max_depth = 2
 
 # max_context_tokens = 2000
 
-# Disable or re-enable a specific skill without deleting it.
+# include_instructions = true
+
+# [skills.bundled]
+
+# enabled = false
+
+# Disable every skill with this name. To match one file, use path instead.
 
 # [[skills.config]]
 
-# path = "/path/to/skill/SKILL.md"
+# name = "review-changes"
+
+# Alternative selector: path = "/path/to/skill/SKILL.md"
 
 # enabled = false
 
@@ -647,6 +659,12 @@ persistence = "save-all"
 
 [tui]
 
+# Disable burst-paste detection. Default: false.
+
+# Overrides the legacy top-level disable_paste_burst setting.
+
+disable_paste_burst = false
+
 # Desktop notifications from the TUI: boolean or filtered list. Default: true
 
 # Examples: false | ["agent-turn-complete", "approval-requested"]
@@ -669,11 +687,27 @@ animations = false
 
 show_tooltips = false
 
+# Generate automatic recaps while the terminal is unfocused. Default: true.
+
+# /recap remains available when this is false.
+
+# auto_recap = true
+
+# Show informational server-version notices. Default: true.
+
+# Does not hide compatibility errors or version status.
+
+# show_server_version_notice = true
+
 # Control alternate screen usage (auto skips it in Zellij to preserve scrollback).
 
 alternate_screen = "auto"
 
 fullscreen_transcript = false
+
+# Fold completed activity in the full-screen transcript. Default: false.
+
+# collapse_turn_details = true
 
 # Working directory for resumed or forked sessions: current | session.
 
@@ -705,6 +739,14 @@ terminal_title = ["project"]
 
 # theme = "catppuccin-mocha"
 
+# Save a reusable prompt or slash command in slot 1 of /presets.
+
+# [tui.presets.1]
+
+# label = "Review changes"
+
+# input = "/review"
+
 # Custom key bindings. Selected composer actions fall back to matching [tui.keymap.global] bindings.
 
 # Use [] to unbind an action.
@@ -729,12 +771,14 @@ terminal_title = ["project"]
 
 # [tui.model_availability_nux]
 
-# "gpt-5.6-terra" = 1
+# "gpt-6.3-astra" = 1
 
-# Enable or disable analytics for this machine. When unset, Codex uses its default behavior.
+# Enable or disable analytics. When unset, the client default applies.
+
+# Setting this to false disables built-in Statsig metrics. Custom OTLP exporters remain active.
 
 [analytics]
-enabled = true
+enabled = false
 
 # Control whether users can submit feedback from `/feedback`. Default: true
 
@@ -751,11 +795,9 @@ enabled = false
 
 # hide_rate_limit_model_nudge = true
 
-# hide_gpt5_1_migration_prompt = true
+# Record acknowledged migrations from the previous model ID to the new model ID.
 
-# "hide_gpt-5.1-codex-max_migration_prompt" = true
-
-# model_migrations = { "gpt-5.4" = "gpt-5.6-terra" }
+# model_migrations = { "<previous-model-id>" = "gpt-6.3-astra" }
 
 ################################################################################
 
@@ -767,13 +809,21 @@ enabled = false
 
 # Leave this table empty to accept defaults. Set explicit booleans to opt in/out.
 
+# view_image = false # disable the built-in local image viewer (enabled by default)
+
+# Prefer MXC on Windows when the device and policy support it; otherwise use the legacy sandbox below.
+
+# Disabled by default in the standalone CLI.
+
+prefer_mxc = true
+
 # shell_tool = true
 
 apps = true
 
 hooks = true
 
-# unified_exec = true
+# Resumable execution is enabled on all platforms. Only managed requirements can disable it.
 
 # shell_snapshot = true
 
@@ -781,32 +831,29 @@ hooks = true
 
 # remote_plugin = true
 
-# personality = true
-
 # network_proxy = true # required to enforce permission-profile domain rules
 
 fast_mode = true
+
+ultrafast_mode = true
+
+# independent of fast_mode; model and account access still apply
 
 # enable_request_compression = true
 
 # skill_mcp_dependency_install = true
 
+# mcp_lazy_stdio_startup = true # start eligible stdio servers on first use when their tool list is cached
+
 prevent_idle_sleep = true
 
 memories = true
 
-# Local addition: experimental context management with notes and searchable history.
-# Requires ChatGPT sign-in on Plus, Pro, or Pro Lite.
-
-[features.context_management]
-
-experimental_mode = true
-
 # Code mode namespaces. This feature is under development and off by default.
 
-[features.code_mode]
+# [features.code_mode]
 
-enabled = false
+# enabled = true
 
 # excluded_tool_namespaces = ["mcp__codex_apps"]
 
@@ -814,9 +861,7 @@ enabled = false
 
 # Rollout budget tracking. This feature is under development and off by default.
 
-# limit_tokens is required when enabled.
-
-# Optional reminder_interval_tokens defaults to 10% of limit_tokens.
+# Set limit_tokens and reminder_at_remaining_tokens when enabled.
 
 # Token weights default to 1.0.
 
@@ -826,7 +871,7 @@ enabled = false
 
 # limit_tokens = 100000
 
-# reminder_interval_tokens = 10000
+# reminder_at_remaining_tokens = [50000, 25000, 10000]
 
 # sampling_token_weight = 1.0
 
@@ -847,14 +892,14 @@ enabled = true
 [plugins."build-web-apps@openai-curated"]
 enabled = true
 
-[plugins."game-studio@openai-curated-remote"]
-enabled = true
-
-[plugins."openai-developers@openai-curated"]
-enabled = true
-
 [plugins."diagram-design@diagram-design"]
 enabled = true
+
+# [plugins."game-studio@openai-curated-remote"]
+# enabled = true
+
+# [plugins."openai-developers@openai-curated"]
+# enabled = true
 
 # [plugins."vercel@openai-curated"]
 # enabled = true
@@ -868,11 +913,17 @@ enabled = true
 
 # Enable memories with [features].memories, then tune memory behavior here.
 
-[memories]
+# [memories]
 
-generate_memories = true
+# version = "v1" # keep reading the original store during migration
 
-use_memories = true
+# dual_write = true # generate both stores while reading v1
+
+# consolidation_service_tier = "default" # Standard tier for memory consolidation
+
+# generate_memories = true
+
+# use_memories = true
 
 # disable_on_external_context = false # legacy alias: no_memories_if_mcp_or_web_search
 
@@ -914,7 +965,7 @@ use_memories = true
 
 # enabled = true # optional; default true
 
-# required = true # optional; fail startup/resume if this server cannot initialize
+# required = true # require this server to be ready at startup
 
 # command = "docs-server" # required
 
@@ -928,7 +979,7 @@ use_memories = true
 
 # cwd = "/path/to/server" # optional working directory override
 
-# experimental_environment = "remote" # experimental: run stdio via a remote executor
+# environment_id = "devbox" # ID of a configured executor. Defaults to "local".
 
 # startup_timeout_sec = 10.0 # optional; default 10.0 seconds
 
@@ -936,13 +987,17 @@ use_memories = true
 
 # tool_timeout_sec = 60.0 # optional; default 60.0 seconds
 
+# supports_parallel_tool_calls = true # only if all tools are safe to call concurrently
+
 # enabled_tools = ["search", "summarize"] # optional allow-list
 
 # disabled_tools = ["slow-tool"] # optional deny-list (applied after allow-list)
 
-# scopes = ["read:docs"] # optional OAuth scopes
+# startup_readiness = "catalog" # a cached tool list can satisfy the startup check for a required server
 
-# oauth_resource = "https://docs.example.com/" # optional OAuth resource
+# tool_input_schema_max_bytes = 8000 # default 5000 UTF-8 bytes
+
+# omit_tools_from = ["direct"] # omit from the initial tool list
 
 # [mcp_servers.docs.tools.search]
 
@@ -954,7 +1009,7 @@ use_memories = true
 
 # enabled = true # optional; default true
 
-# required = true # optional; fail startup/resume if this server cannot initialize
+# required = true # require this server to be ready at startup
 
 # url = "https://github-mcp.example.com/mcp" # required
 
@@ -974,11 +1029,15 @@ use_memories = true
 
 # disabled_tools = ["delete_issue"] # optional deny-list
 
-# scopes = ["repo"] # optional OAuth scopes
+# scopes = ["repo"] # override scopes discovered from the server
+
+# oauth_resource = "https://github-mcp.example.com/"
 
 # [mcp_servers.github.oauth]
 
 # client_id = "my-pre-registered-client" # OAuth client registered with the provider
+
+# client_secret = "<client-secret>" # optional confidential client secret; stored in config
 
 # callback_url = "http://127.0.0.1/callback" # saved registered callback for this client
 
@@ -1000,17 +1059,29 @@ use_memories = true
 
 # - lmstudio
 
-# - amazon-bedrock
+# - amazon-bedrock and amazon-bedrock-runtime
+
+# - gcp (Google Cloud Vertex AI)
 
 # These IDs are reserved. Use a different ID for custom providers.
 
 # [model_providers]
 
+# Built-in Vertex AI provider options. The file path applies only to its auth command.
+
+# [model_providers.gcp]
+
+# project_id = "my-project"
+
+# location = "global"
+
+# credential_file = "/absolute/path/to/adc.json"
+
 # --- Example: built-in Amazon Bedrock provider options ---
 
 # model_provider = "amazon-bedrock"
 
-# model = "<bedrock-model-id>"
+# Replace the OpenAI model ID "gpt-6.3-astra" with your Bedrock model ID.
 
 # [model_providers.amazon-bedrock.aws]
 
@@ -1074,6 +1145,18 @@ use_memories = true
 
 # wire_api = "responses"
 
+# model_catalog_url = "https://proxy.example.com/codex-models.json" # full Codex-native catalog URL
+
+# Optional provider capability overrides. Omit to keep provider defaults.
+
+# Model and turn settings may restrict these capabilities further.
+
+# [model_providers.proxy.capabilities]
+
+# external_web_access = false # whether hosted web search can access the live web
+
+# remote_compaction = "unsupported" # unsupported (local compaction) | v2
+
 #
 
 # [model_providers.proxy.auth]
@@ -1085,6 +1168,22 @@ use_memories = true
 # timeout_ms = 5000
 
 # refresh_interval_ms = 300000
+
+# To use gateway OAuth, replace the [model_providers.proxy.auth] table above with:
+
+# [model_providers.proxy.gateway_oauth]
+
+# authorization_url = "https://login.example.com/oauth/authorize"
+
+# token_url = "https://login.example.com/oauth/token"
+
+# client_id = "codex"
+
+# device_authorization_url = "https://login.example.com/oauth/device" # optional device-code sign-in
+
+# To use a token-export command, replace the four OAuth settings above with:
+
+# credential_export = { command = "/usr/local/bin/export-gateway-token" }
 
 # --- Example: Local OSS (e.g., Ollama-compatible) ---
 
@@ -1102,13 +1201,25 @@ use_memories = true
 
 ################################################################################
 
+# Keep installed plugins inactive by default, with an exception for one
+
+# plugin that its marketplace or account already enables.
+
+# [plugins._default]
+
+# enabled = false
+
+# [plugins."review@team"]
+
+# enabled = true
+
 # Optional per-app controls.
 
 [apps]
 
 # [_default] applies to all apps unless overridden per app.
 
-# [apps._default]
+[apps._default]
 
 # enabled = true
 
@@ -1116,16 +1227,11 @@ use_memories = true
 
 # open_world_enabled = true
 
-# approvals_reviewer = "user" # user | auto_review
+approvals_reviewer = "auto_review" # user | auto_review
 
-# default_tools_approval_mode = "auto" # auto | prompt | writes | approve
+default_tools_approval_mode = "writes" # auto | prompt | writes | approve
 
-[apps._default]
-enabled = true
-destructive_enabled = false
-open_world_enabled = true
-approvals_reviewer = "auto_review"
-default_tools_approval_mode = "writes"
+#
 
 # [apps.google_drive]
 
@@ -1146,6 +1252,12 @@ default_tools_approval_mode = "writes"
 # enabled = false
 
 # approval_mode = "approve"
+
+# [apps.calendar.tools."events/create"]
+
+# approval_mode = "prompt"
+
+# approvals_reviewer = "user" # ask the user to review this tool's approval prompts
 
 # Optional tool suggestion allowlist for connectors or plugins Codex can offer to install.
 
@@ -1179,7 +1291,7 @@ default_tools_approval_mode = "writes"
 
 # For example, a CI profile could live at $CODEX_HOME/ci.config.toml:
 
-# model = "gpt-5.6-terra"
+# model = "gpt-6.3-astra"
 
 # approval_policy = "on-request"
 
@@ -1197,7 +1309,7 @@ default_tools_approval_mode = "writes"
 
 # model_verbosity = "medium"
 
-# personality = "pragmatic" # or "friendly" or "none"
+# personality = "none" # omit the built-in Personality section
 
 # chatgpt_base_url = "https://chatgpt.com/backend-api/"
 
@@ -1207,9 +1319,7 @@ default_tools_approval_mode = "writes"
 
 # experimental_compact_prompt_file = "./compact_prompt.txt"
 
-# tools_view_image = true
-
-# features = { unified_exec = false }
+# features = { shell_snapshot = false }
 
 ################################################################################
 
@@ -1243,21 +1353,25 @@ trust_level = {{ $settings.trust_level | quote }}
 
 ################################################################################
 
-# Tools
-
-################################################################################
-
-[tools]
-
-# view_image = true
-
-################################################################################
-
-# OpenTelemetry (OTEL) - disabled by default
+# OpenTelemetry (OTEL)
 
 ################################################################################
 
 # [otel]
+
+# Each option sends potentially sensitive text to the configured OTLP log exporter.
+
+# log_agent_responses = false
+
+# log_guardian_assessments = false
+
+# Byte limit for logged tool results. Model-visible output has a separate limit.
+
+# tool_result.max_bytes = 2048
+
+# span_attributes = { team = "platform" }
+
+# tracestate = { acme = { region = "eu" } }
 
 # Include user prompt text in logs. Default: false
 
@@ -1276,6 +1390,10 @@ trust_level = {{ $settings.trust_level | quote }}
 # trace_exporter = "none"
 
 # Metrics exporter: none | statsig | otlp-http | otlp-grpc
+
+# The default Statsig exporter follows analytics.enabled. Custom OTLP exporters run independently.
+
+# Set to none to disable metrics export.
 
 # metrics_exporter = "statsig"
 
@@ -1315,6 +1433,8 @@ trust_level = {{ $settings.trust_level | quote }}
 
 [windows]
 
-# Native Windows sandbox mode (Windows only): unelevated | elevated
+# Windows sandbox implementation: mxc | elevated | unelevated
 
-sandbox = "unelevated"
+# Legacy fallback when features.prefer_mxc is enabled. Explicit mxc selection does not fall back.
+
+sandbox = "elevated"

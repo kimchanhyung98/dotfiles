@@ -16,4 +16,4 @@ test "$(stat -f '%Lp' "$codex_home/config.toml")" = 600
 run_chezmoi "$test_home" verify "$codex_home/config.toml"
 
 cd "$test_home"
-env CODEX_HOME="$codex_home" codex app-server --strict-config --stdio </dev/null
+env HOME="$test_home" CODEX_HOME="$codex_home" codex app-server --strict-config --print-startup-config

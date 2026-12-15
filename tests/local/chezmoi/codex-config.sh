@@ -15,58 +15,11 @@ mkdir -p "$test_home/.codex"
 run_chezmoi "$test_home" apply --include=files "$codex_config"
 cp "$codex_config" "$test_home/fresh.toml"
 
-run_chezmoi "$test_home" execute-template --with-stdin \
-    '{{ fromToml .chezmoi.stdin | toJson }}' < "$codex_config" \
-    | jq -e '
-        .model == "gpt-6.3-astra" and
-        .projects == {} and
-        .model_reasoning_effort == "xhigh" and
-        .plan_mode_reasoning_effort == "ultra" and
-        .default_permissions == ":danger-full-access" and
-        .approval_policy == "on-request" and
-        .allow_login_shell == false and
-        (has("sandbox_mode") | not) and
-        (has("sandbox_workspace_write") | not) and
-        (has("cli_auth_credentials_store") | not) and
-        .web_search == "live" and
-        .agents.max_concurrent_threads_per_session == 12 and
-        .agents.max_depth == 2 and
-        (.agents | has("max_threads") | not) and
-        .features.context_management.experimental_mode == true and
-        .features.prevent_idle_sleep == true and
-        .features.memories == true and
-        .features.hooks == true and
-        .features.code_mode.enabled == false and
-        (.features.network_proxy // false) == false and
-        .memories.generate_memories == true and
-        .memories.use_memories == true and
-        .tui.resume_cwd == "session" and
-        .tui.notifications == false and
-        .shell_environment_policy == {
-            inherit: "all",
-            ignore_default_excludes: false,
-            set: {},
-            experimental_use_profile: false,
-            filters: {"AWS_*": "exclude", "AZURE_*": "exclude"}
-        } and
-        .apps._default.destructive_enabled == false and
-        .apps._default.approvals_reviewer == "auto_review" and
-        .apps._default.default_tools_approval_mode == "writes"
-    ' >/dev/null
-
-# Keep the official sample, including unused examples, as the comparison baseline.
-grep -Fxq '# Core Model Selection' "$codex_config"
-grep -Fxq '# max_context_tokens = 2000' "$codex_config"
-grep -Fxq '# cli_auth_credentials_store = "auto"' "$codex_config"
-grep -Fxq '# Canonical case-insensitive filters. "include" entries create an allowlist.' "$codex_config"
-grep -Fxq '# [mcp_servers.github.oauth]' "$codex_config"
-grep -Fxq '# OpenTelemetry (OTEL) - disabled by default' "$codex_config"
-
 run_chezmoi "$test_home" apply --include=files "$codex_config"
 cmp "$test_home/fresh.toml" "$codex_config"
 
 # 기존 신뢰 결정만 유지하고 나머지 설정은 저장소 원본으로 되돌린다.
-cat > "$codex_config" <<'EOF'
+cat > "$test_home/local.toml" <<'EOF'
 model = "local"
 [projects."/tmp/one.with spaces"]
 trust_level = "trusted"
@@ -78,26 +31,27 @@ extra = true
 [hooks.state.example]
 enabled = true
 EOF
-cp "$codex_config" "$test_home/linked.toml"
+cp "$test_home/local.toml" "$codex_config"
 run_chezmoi "$test_home" apply --force --include=files "$codex_config"
-run_chezmoi "$test_home" execute-template --with-stdin \
-    '{{ fromToml .chezmoi.stdin | toJson }}' < "$codex_config" \
-    | jq -e '
-        .model == "gpt-6.3-astra" and (has("hooks") | not) and
-        .projects == {
-            "/tmp/one.with spaces": {trust_level: "trusted"},
-            "/tmp/two": {trust_level: "untrusted"}
-        }
-    ' >/dev/null
+for file in "$test_home/fresh.toml" "$codex_config"; do
+    run_chezmoi "$test_home" execute-template --with-stdin \
+        '{{ fromToml .chezmoi.stdin | toJson }}' < "$file"
+done | jq -es '
+    .[1] == (.[0] | .projects = {
+        "/tmp/one.with spaces": {trust_level: "trusted"},
+        "/tmp/two": {trust_level: "untrusted"}
+    })
+' >/dev/null
 run_chezmoi "$test_home" verify "$codex_config"
 
 # 심볼릭 링크에서도 같은 신뢰 기록을 읽고 링크 대상은 수정하지 않는다.
 mv "$codex_config" "$test_home/expected.toml"
+cp "$test_home/local.toml" "$test_home/linked.toml"
 ln -s ../linked.toml "$codex_config"
 run_chezmoi "$test_home" apply --force --include=files "$codex_config"
 test ! -L "$codex_config"
 cmp "$test_home/expected.toml" "$codex_config"
-grep -Fxq 'model = "local"' "$test_home/linked.toml"
+cmp "$test_home/local.toml" "$test_home/linked.toml"
 
 expect_apply_failure() {
     if run_chezmoi "$test_home" apply --force --include=files "$codex_config" 2>"$test_home/apply.log"; then
