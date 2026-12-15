@@ -18,7 +18,7 @@ cleanup() {
 trap cleanup EXIT
 configure_chezmoi_test_home "$test_home"
 
-plist="$repo_dir/home/dot_config/egasu/egasu.plist"
+plist="$repo_dir/home/dot_config/private_egasu/egasu.plist"
 config="$test_home/.config/egasu/egasu.plist"
 fake_bin="$test_home/bin"
 call_log="$test_home/egasu-calls.log"
@@ -34,8 +34,9 @@ fi
 /usr/libexec/PlistBuddy -c 'Print :openusage.layout.v1.metricOrderByProvider' "$plist" \
     | jq -e '.codex | index(["codex.resetWatch", "codex.rateLimitResets"]) != null' >/dev/null
 
-mkdir -p "$(dirname "$config")" "$fake_bin" "$test_home/Applications"
-run_chezmoi "$test_home" apply --include=files "$config"
+mkdir -p "${config%/*}" "$fake_bin" "$test_home/Applications"
+run_chezmoi "$test_home" apply --exclude=scripts "${config%/*}"
+test "$(stat -f '%Lp' "${config%/*}")" = 700
 cmp "$plist" "$config"
 plutil -create xml1 "$info_plist"
 plutil -insert CFBundleShortVersionString -string 1.0.0 "$info_plist"

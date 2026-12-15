@@ -1,7 +1,7 @@
 #!/bin/bash
 # egasu 최초 설치와 기본 설정 적용. 이후 업데이트는 인앱에서 처리한다.
 #
-# egasu config hash: {{ include "dot_config/egasu/egasu.plist" | sha256sum }}
+# egasu config hash: {{ include "dot_config/private_egasu/egasu.plist" | sha256sum }}
 
 {{ if ne .chezmoi.os "darwin" }}
 exit 0

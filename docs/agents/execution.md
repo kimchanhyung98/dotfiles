@@ -49,6 +49,7 @@ Kiro의 사용자 에이전트에 포함된 프롬프트는 원본 파일의 스
 | omp | `~/.omp/agent/config.yml` | `agent.db`, `models.yml`, `RULES.md` |
 
 Codex, Antigravity와 Kiro의 설정에는 chezmoi `private_` 속성을 사용한다.
+omp의 이력과 세션을 다른 사용자가 읽지 못하도록 `~/.omp/agent` 디렉터리는 `700`으로 유지한다.
 Codex CLI는 `cli_auth_credentials_store = "file"`로 인증 정보를 파일에 저장하며 저장소에서 인증 정보 자체는 관리하지 않는다.
 Codex 홈 설정을 갱신할 때 기존 프로젝트별 `trust_level` 값인 `trusted`와 `untrusted`를 유지한다.
 현재 기기의 `hooks.state`에서 SHA-256 형식의 `trusted_hash`를 유지하고 `enabled` 값이 있으면 함께 유지한다.
@@ -69,4 +70,4 @@ Codex 설정의 기존 샘플 주석과 섹션을 보존하며 활성 키만 남
 
 - [Claude 설정](../../home/dot_claude/settings.json.tmpl), [Codex 홈 설정](../../home/dot_codex/private_config.toml.tmpl), [Codex 프로젝트 설정](../../.codex/config.toml)
 - [Antigravity 설정](../../home/dot_gemini/antigravity-cli/private_settings.json.tmpl), [Kimi 설정](../../home/dot_kimi-code/config.toml.tmpl)
-- [Kiro 설정](../../home/dot_kiro/settings/private_cli.json.tmpl), [사용자 에이전트](../../home/dot_kiro/agents/yolo.json.tmpl), [omp 설정](../../home/dot_omp/agent/config.yml)
+- [Kiro 설정](../../home/dot_kiro/settings/private_cli.json.tmpl), [사용자 에이전트](../../home/dot_kiro/agents/yolo.json.tmpl), [omp 설정](../../home/dot_omp/private_agent/config.yml)

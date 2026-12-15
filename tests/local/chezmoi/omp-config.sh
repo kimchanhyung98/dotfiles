@@ -15,6 +15,11 @@ source_config="$(run_chezmoi "$test_home" source-path "$omp_config")"
 
 run_chezmoi "$test_home" apply --exclude=scripts,externals --refresh-externals=never
 cmp "$source_config" "$omp_config"
+case "$(uname -s)" in
+    Darwin) mode="$(stat -f '%Lp' "${omp_config%/*}")" ;;
+    Linux) mode="$(stat -c '%a' "${omp_config%/*}")" ;;
+esac
+test "$mode" = 700
 
 printf 'modelRoles:\n  default: stale/model\n' > "$omp_config"
 run_chezmoi "$test_home" apply --force --exclude=externals --refresh-externals=never "$omp_config"

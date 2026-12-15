@@ -23,7 +23,8 @@ GitHub 로그인 없이 내려받으며 앱의 서명, 번들 ID와 실행 파�
 | 요약 | 오늘의 토큰 기준 |
 
 앱 계정과 실제 사용량 수집 데이터는 이 plist 배포로 복제하지 않는다.
-표시할 지표의 전체 목록은 [설정 원본](../../home/dot_config/egasu/egasu.plist)을 따른다.
+로컬 인증 파일도 저장되는 `~/.config/egasu` 디렉터리는 `700`으로 유지한다.
+표시할 지표의 전체 목록은 [설정 원본](../../home/dot_config/private_egasu/egasu.plist)을 따른다.
 
 ## 사용량 제출
 
