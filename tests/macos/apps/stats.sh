@@ -98,16 +98,29 @@ jq -e '
     and .Sensors_state == true
 ' "$test_home/fresh.json" >/dev/null
 
-# 설정 가져오기가 실패해도 이 스크립트가 종료한 Stats만 다시 열고 원래 종료 코드를 유지한다.
-for kill_status in 0 1; do
+check_failure() {
+    local kill_status=$1 import_status=$2 expected_status=$3 actual_status=0
     : > "$test_home/open.log"
-    actual_status=0
-    STATS_IMPORT_STATUS=7 STATS_KILL_STATUS="$kill_status" HOME="$test_home" PATH="$fake_bin:$PATH" \
+    STATS_IMPORT_STATUS="$import_status" STATS_KILL_STATUS="$kill_status" HOME="$test_home" PATH="$fake_bin:$PATH" \
         bash "$rendered" > "$test_home/failure.log" 2>&1 || actual_status=$?
-    test "$actual_status" -eq 7
+    test "$actual_status" -eq "$expected_status"
     if [ "$kill_status" -eq 0 ]; then
         test "$(cat "$test_home/open.log")" = '-g -b eu.exelban.Stats'
     else
         test ! -s "$test_home/open.log"
     fi
-done
+}
+
+# 설정 가져오기가 실패해도 이 스크립트가 종료한 Stats만 다시 열고 원래 종료 코드를 유지한다.
+check_failure 0 7 7
+check_failure 1 7 7
+
+# 임시 파일은 실제로 지우되 정리 명령이 실패한 경우를 재현한다.
+cat > "$fake_bin/rm" <<'EOF'
+#!/bin/bash
+/bin/rm "$@" || exit $?
+exit 42
+EOF
+chmod +x "$fake_bin/rm"
+check_failure 0 0 42
+check_failure 0 7 7

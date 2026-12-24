@@ -20,9 +20,12 @@ STATS_TEMP_DIR=""
 restart_stats=false
 
 finish() {
-    local status=$?
+    local status=$? cleanup_status=0
     if [ -n "$STATS_TEMP_DIR" ]; then
-        rm -rf "$STATS_TEMP_DIR"
+        rm -rf "$STATS_TEMP_DIR" || cleanup_status=$?
+    fi
+    if [ "$status" -eq 0 ]; then
+        status=$cleanup_status
     fi
     # 이 스크립트가 종료한 Stats만 다시 열고, 설정 가져오기가 실패해도 원래 종료 코드를 유지한다.
     if [ "$restart_stats" = true ] && ! open -g -b eu.exelban.Stats; then
