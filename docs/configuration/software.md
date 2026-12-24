@@ -59,8 +59,8 @@ omp는 `--binary`로 설치한다.
 | 원본 | 갱신 조건 |
 |---|---|
 | Oh My Zsh와 두 Zsh 플러그인 | chezmoi가 외부 상태를 읽을 때 `168h` 캐시 기준으로 갱신 |
-| 홈 Pstack·OKF | 적용 후 스킬 동기화 또는 수동 `skills-sync` 실행 |
-| 프로젝트 Pstack·OKF | `make init` 또는 프로젝트 동기화 스크립트 실행 |
+| 홈 Pstack·OKF·Knowledge Wiki | 적용 후 스킬 동기화 또는 수동 `skills-sync` 실행 |
+| 프로젝트 Pstack·OKF·Knowledge Wiki | `make init` 또는 프로젝트 동기화 스크립트 실행 |
 | Ruler | 프로젝트 의존성과 홈 설치 모두 `0.3.46` 지정 |
 | egasu | 최초 설치 시 GitHub 최신 정식 릴리스의 DMG를 받고 이후 앱에서 업데이트 |
 | 사용량 제출 CLI | 제출 시 `bunx tokscale@latest` 실행 |

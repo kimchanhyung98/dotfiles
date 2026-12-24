@@ -17,54 +17,75 @@ while IFS= read -r source; do
     commit=$(yq -r '.commit // ""' <<< "$source")
     clone="$upstream/$id"
 
+    if [[ -n $commit && ! $commit =~ ^[0-9a-f]{40}$ ]]; then
+        echo "[skills-sync][error] invalid commit for $id: $commit" >&2
+        exit 1
+    fi
+    git init --quiet --bare "$clone.git"
     if [[ -n $commit ]]; then
-        if [[ ! $commit =~ ^[0-9a-f]{40}$ ]]; then
-            echo "[skills-sync][error] invalid commit for $id: $commit" >&2
-            exit 1
+        # 고정 커밋이 이미 캐시에 있으면 원격에 접속하지 않는다.
+        if ! git --git-dir="$clone.git" cat-file -e "$commit^{commit}" 2>/dev/null; then
+            git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "$commit"
         fi
-        git init --quiet --bare "$clone.git"
-        git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "$commit"
     else
         branch=$(yq -er '.branch' <<< "$source")
-        if [[ ! -d $clone ]]; then
-            git clone --depth 1 --branch "$branch" "$url" "$clone"
-        else
-            git -C "$clone" --git-dir=.git remote set-url origin "$url"
-            git -C "$clone" --git-dir=.git pull --ff-only origin "$branch"
-        fi
+        # 이번에 가져온 브랜치 끝 커밋만 배포해 원격에서 철회한 커밋이 남지 않게 한다.
+        git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "refs/heads/$branch"
+        commit=$(git --git-dir="$clone.git" rev-parse --verify 'FETCH_HEAD^{commit}')
     fi
 
     entries=$(yq -r '.skills[] | [.name, .path] | @tsv' <<< "$source")
     while IFS=$'\t' read -r name source_path; do
-        source_dir="$clone/$source_path"
-        if [[ -n $commit ]]; then
-            # 작업 디렉터리에 남은 파일이 섞이지 않도록 지정한 커밋에서만 추출한다.
-            source_dir="$staging/$name"
-            mkdir "$source_dir"
-            git --git-dir="$clone.git" archive "$commit:$source_path" | tar -xf - -C "$source_dir"
+        # 작업 디렉터리에 남은 파일이 섞이지 않도록 지정한 커밋에서만 추출한다.
+        source_dir="$staging/$name"
+        mkdir "$source_dir"
+        tree="$commit:$source_path"
+        # 대소문자를 구분하지 않는 디스크에서 파일이 덮어써지기 전에 Git 원본으로 판별한다.
+        entry=$(git --git-dir="$clone.git" ls-tree --name-only "$tree" | LC_ALL=C awk 'tolower($0) == "skill.md"')
+        paths=(.)
+        if [[ $entry == *$'\n'* ]]; then
+            if ! grep -Fxq SKILL.md <<< "$entry"; then
+                echo "[skills-sync][error] ambiguous SKILL.md filename in $id:$source_path" >&2
+                exit 1
+            fi
+            # 이름이 충돌하는 파일 시스템에서만 다른 표기를 추출 대상에서 뺀다.
+            : > "$staging/.case-probe"
+            if [[ -e $staging/.CASE-PROBE ]]; then
+                while IFS= read -r variant; do
+                    [[ $variant == SKILL.md ]] || paths+=(":(exclude,literal)$variant")
+                done <<< "$entry"
+            fi
+            entry=SKILL.md
         fi
+        git --git-dir="$clone.git" archive "$tree" -- "${paths[@]}" | tar -xf - -C "$source_dir"
+
+        target="$source_dir/SKILL.md"
+        entry="$source_dir/$entry"
+        if [[ -f $entry && ! -L $entry && $entry != "$target" ]]; then
+            if [[ $entry -ef $target ]]; then
+                mv "$entry" "$target"
+            else
+                cp -p "$entry" "$target"
+            fi
+        fi
+        if [[ -L $target || ( -e $target && ! -f $target ) ]]; then
+            echo "[skills-sync][error] invalid SKILL.md in $id:$source_path" >&2
+            exit 1
+        fi
+        replacement="$overrides/$name/SKILL.md.replace"
+        if [[ -f $replacement && ! -s $replacement ]]; then
+            echo "[skills-sync][error] empty SKILL.md.replace: $replacement" >&2
+            exit 1
+        elif [[ ! -f $replacement && ! -s $target ]]; then
+            echo "[skills-sync][error] missing SKILL.md in $id:$source_path" >&2
+            exit 1
+        fi
+
+        skill_dir="$destination/$name"
         # 목록의 외부 스킬만 교체하고 나머지 사용자 스킬은 보존합니다.
-        test -d "$source_dir"
         rm -rf "${destination:?}/${name:?}"
         mkdir -p "$destination/$name"
         cp -Rp "$source_dir/." "$destination/$name/"
-
-        # 진입 파일명을 SKILL.md로 맞추되 원래 경로로도 읽을 수 있게 한다.
-        skill_dir="$destination/$name"
-        target="$skill_dir/SKILL.md"
-        candidates=("$skill_dir"/[Ss][Kk][Ii][Ll][Ll].[Mm][Dd])
-        if [[ ! -e $target && ${#candidates[@]} -gt 1 ]]; then
-            echo "[skills-sync][error] ambiguous SKILL.md filename in $skill_dir" >&2
-            exit 1
-        fi
-        for entry in "${candidates[@]}"; do
-            [[ -f $entry && ! -L $entry && $entry != "$target" && ! -L $target ]] || continue
-            if [[ $entry -ef $target ]]; then
-                mv "$entry" "$target"
-            elif [[ ! -e $target ]]; then
-                cp -p "$entry" "$target"
-            fi
-        done
 
         for override in "$overrides/$name"/*.replace "$overrides/$name"/*.prefix "$overrides/$name"/*.append; do
             [[ -f $override ]] || continue

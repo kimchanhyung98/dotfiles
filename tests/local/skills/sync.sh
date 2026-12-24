@@ -236,3 +236,145 @@ diff -r "$test_root/before" "$test_home/.agents/skills"
 mv "$test_root/disconnected" "$remote"
 cp "$test_source/dot_ruler/scripts/skills.yaml" "$manifest"
 run_chezmoi "$test_home" verify --exclude=scripts --refresh-externals=never
+
+# 고정 커밋이 캐시에 있으면 해당 원격 없이 동기화하고, 캐시에 없는 커밋은 중단한다.
+pstack_remote="$test_root/upstream/cursor-plugins"
+wiki_remote="$test_root/upstream/claude-quickstarts"
+mv "$pstack_remote" "$test_root/pstack-disconnected"
+mv "$wiki_remote" "$test_root/wiki-disconnected"
+run_sync
+HOME="$test_home" bash "$project/.ruler/scripts/skills-sync.sh" > "$test_root/project.log" 2>&1 || { cat "$test_root/project.log"; exit 1; }
+mv "$test_root/pstack-disconnected" "$pstack_remote"
+printf 'version 3\n' >> "$pstack_remote/pstack/skills/fixture/SKILL.md"
+git -C "$pstack_remote" commit --quiet -am 'Add uncached fixture commit'
+COMMIT=$(git -C "$pstack_remote" rev-parse HEAD) yq -i '.[0].commit = strenv(COMMIT)' "$manifest"
+mv "$pstack_remote" "$test_root/pstack-disconnected"
+cp -R "$test_home/.agents/skills" "$test_root/before-uncached"
+if run_sync > "$test_root/expected-failure.log" 2>&1; then
+    echo '[test][error] 캐시에 없는 고정 커밋을 원격 없이 배포했습니다.' >&2
+    exit 1
+fi
+# 실패 원인이 연결을 끊은 Pstack 원격인지 확인한다.
+grep -Fq "$pstack_remote" "$test_root/expected-failure.log"
+diff -r "$test_root/before-uncached" "$test_home/.agents/skills"
+mv "$test_root/pstack-disconnected" "$pstack_remote"
+mv "$test_root/wiki-disconnected" "$wiki_remote"
+cp "$test_source/dot_ruler/scripts/skills.yaml" "$manifest"
+
+# 원격 브랜치를 되돌리면 철회한 커밋의 내용을 배포하지 않는다.
+okf_base=$(git -C "$okf_remote" rev-parse HEAD)
+printf 'withdrawn instructions\n' >> "$okf_remote/skills/okf-consume/SKILL.md"
+git -C "$okf_remote" commit --quiet -am 'Add withdrawn instructions'
+run_sync
+grep -Fxq 'withdrawn instructions' "$test_home/.agents/skills/okf-consume/SKILL.md"
+git -C "$okf_remote" reset --quiet --hard "$okf_base"
+run_sync
+for tool in .ruler .claude .agents .kiro; do
+    entry="$test_home/$tool/skills/okf-consume/SKILL.md"
+    grep -Fxq 'version 1' "$entry"
+    if grep -Fxq 'withdrawn instructions' "$entry"; then
+        echo "[test][error] $tool에 원격에서 철회한 내용이 남았습니다." >&2
+        exit 1
+    fi
+done
+
+# 진입 파일이 없으면 추가 내용만 배포하지 않고, ~/.skills로 읽는 원본과 기존 출력을 유지한다.
+git -C "$okf_remote" rm --quiet skills/okf-consume/SKILL.md
+git -C "$okf_remote" commit --quiet -m 'Remove skill entry'
+# 원본에는 상대 경로 심볼릭 링크가 있으므로 다른 위치에서도 비교할 수 있게 내용을 복사한다.
+cp -RL "$test_home/.ruler/skills" "$test_root/source-before-missing-entry"
+cp -R "$test_home/.agents/skills" "$test_root/before-missing-entry"
+if run_sync > "$test_root/expected-failure.log" 2>&1; then
+    echo '[test][error] 진입 파일 없는 스킬을 배포했습니다.' >&2
+    exit 1
+fi
+grep -Fq 'missing SKILL.md in open-knowledge-format:skills/okf-consume' "$test_root/expected-failure.log"
+diff -r "$test_root/source-before-missing-entry" "$test_home/.ruler/skills"
+diff -r "$test_root/before-missing-entry" "$test_home/.agents/skills"
+
+# 교체 파일이 진입 파일을 만들면 원본에 진입 파일이 없어도 배포한다.
+replace_override="$test_home/.ruler/overrides/okf-consume/SKILL.md.replace"
+printf 'replacement entry\n' > "$replace_override"
+run_sync
+grep -Fxq 'replacement entry' "$test_home/.agents/skills/okf-consume/SKILL.md"
+rm "$replace_override"
+git -C "$okf_remote" reset --quiet --hard "$okf_base"
+run_sync
+
+# 잘못된 진입 파일이 기존 원본과 출력을 바꾸지 않는지 확인한다.
+check_invalid_entry() {
+    local root=$1 expected=$2
+    local entry="$root/.ruler/skills/okf-generate/SKILL.md"
+    cp "$entry" "$test_root/previous-entry"
+    if HOME="$test_home" bash "$root/.ruler/scripts/skills-sync.sh" > "$test_root/invalid-entry.log" 2>&1; then
+        echo "[test][error] 잘못된 진입 파일을 배포했습니다: $root" >&2
+        exit 1
+    fi
+    grep -Fq "$expected" "$test_root/invalid-entry.log"
+    cmp "$test_root/previous-entry" "$entry"
+    cmp "$test_root/previous-entry" "$root/.agents/skills/okf-generate/SKILL.md"
+}
+for root in "$project" "$test_home"; do
+    replacement="$root/.ruler/overrides/okf-generate/SKILL.md.replace"
+    : > "$replacement"
+    check_invalid_entry "$root" 'empty SKILL.md.replace'
+    rm "$replacement"
+done
+git -C "$okf_remote" rm --quiet skills/okf-generate/Skill.MD
+mkdir "$okf_remote/skills/okf-generate/SKILL.md"
+touch "$okf_remote/skills/okf-generate/SKILL.md/nested"
+git -C "$okf_remote" add skills/okf-generate
+git -C "$okf_remote" commit --quiet -m 'Use a directory as the entry'
+for root in "$project" "$test_home"; do
+    check_invalid_entry "$root" 'invalid SKILL.md'
+done
+git -C "$okf_remote" reset --quiet --hard "$okf_base"
+
+# 대소문자를 구분하지 않는 환경에서도 Git 인덱스에 서로 다른 이름을 등록한다.
+alias_blob=$(printf 'other spelling\n' | git -C "$okf_remote" hash-object -w --stdin)
+git -C "$okf_remote" -c core.ignorecase=false update-index --add --cacheinfo "100644,$alias_blob,skills/okf-generate/skill.md"
+git -C "$okf_remote" commit --quiet -m 'Add ambiguous entry names'
+for root in "$project" "$test_home"; do
+    check_invalid_entry "$root" 'ambiguous SKILL.md'
+done
+
+# 정확한 이름이 있으면 압축 해제 순서와 관계없이 그 내용을 배포한다.
+canonical_blob=$(printf 'canonical entry\n' | git -C "$okf_remote" hash-object -w --stdin)
+git -C "$okf_remote" -c core.ignorecase=false update-index --add --cacheinfo "100644,$canonical_blob,skills/okf-generate/SKILL.md"
+git -C "$okf_remote" commit --quiet -m 'Add canonical entry alongside variants'
+for root in "$project" "$test_home"; do
+    HOME="$test_home" bash "$root/.ruler/scripts/skills-sync.sh" > "$test_root/entry.log" 2>&1 || { cat "$test_root/entry.log"; exit 1; }
+    entry="$root/.agents/skills/okf-generate/SKILL.md"
+    grep -Fxq 'canonical entry' "$entry"
+    cmp "$entry" "$root/.ruler/skills/okf-generate/SKILL.md"
+done
+git -C "$okf_remote" reset --quiet --mixed "$okf_base"
+
+# 제외 규칙을 빼면 이전 다운로드가 남아 있어도 다시 배포하지 않는다.
+project_ignore="$project/.ruler/skills/.gitignore"
+cp "$project_ignore" "$test_root/project-gitignore"
+grep -vFx '/okf-generate/' "$test_root/project-gitignore" > "$project_ignore"
+check_invalid_entry "$project" 'neither ignored nor tracked'
+cp "$test_root/project-gitignore" "$project_ignore"
+
+# 직접 추적하는 진입 파일이 비었거나 Ruler가 복사하지 않는 심볼릭 링크이면 배포하지 않는다.
+entry="$project/.ruler/skills/okf-consume/SKILL.md"
+cp -R "$project/.agents/skills" "$test_root/project-before"
+for kind in symlink empty; do
+    if [[ $kind == symlink ]]; then
+        mv "$entry" "$project/entry.md"
+        ln -s ../../../entry.md "$entry"
+        test -s "$entry"
+    else
+        rm "$entry"
+        : > "$entry"
+    fi
+    git -C "$project" add -f .ruler/skills/okf-consume/SKILL.md
+    if HOME="$test_home" bash "$project/.ruler/scripts/skills-sync.sh" > "$test_root/project-failure.log" 2>&1; then
+        echo "[test][error] 잘못된 프로젝트 진입 파일을 배포했습니다: $kind" >&2
+        exit 1
+    fi
+    grep -Fq 'missing or invalid SKILL.md' "$test_root/project-failure.log"
+    diff -r "$test_root/project-before" "$project/.agents/skills"
+done
+run_chezmoi "$test_home" verify --exclude=scripts --refresh-externals=never

@@ -40,7 +40,7 @@ API 키·토큰·세션·프로필 DB를 모든 머신에 복제하는 기능은
 설치된 모든 앱의 GUI 설정과 런타임 버전을 동일하게 고정하는 범위는 포함하지 않는다.
 
 필수 에이전트 CLI는 Claude Code와 Codex다. 다른 에이전트의 설치 실패 처리와 패키지 필수 조건은 [소프트웨어 공급](../configuration/software.md)에 구분한다.
-현재 자동으로 가져오는 스킬 원본은 Pstack과 OKF다. 기존 사용자 스킬의 보존은 [스킬 배포](../agents/skills.md)에 정의한다.
+현재 자동으로 가져오는 스킬 원본은 Pstack, OKF, Knowledge Wiki다. 원본 목록과 기존 사용자 스킬의 보존은 [스킬 배포](../agents/skills.md)에 정의한다.
 
 ## 구현 근거
 
