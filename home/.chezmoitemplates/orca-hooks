@@ -1,8 +1,8 @@
 {{- /* 훅을 다시 등록하면 hooks가 statusLine 뒤에 올 수 있으므로 원래 키 순서를 유지한다. */ -}}
 {{- $file := lstat .path -}}
 {{- if and (eq .os "darwin") $file (eq $file.type "file") -}}
-{{- /* 파일명 뒤에는 따옴표·공백·셸 구분자·문자열 끝만 허용해 `.bak` 같은 비슷한 파일을 제외한다. */ -}}
-{{- $filter := `def orca_path($file): test("/\\.orca/agent-hooks/\($file)([\"'\\s;&|)<>]|$)");
+{{- /* 닫는 따옴표 뒤에도 문자가 이어지면 같은 파일명의 일부이므로 구분자나 문자열 끝을 확인한다. */ -}}
+{{- $filter := `def orca_path($file): test("/\\.orca/agent-hooks/\($file)[\"']?([\\s;&|)<>]|$)");
   def orca: (.command // "" | orca_path("\($agent)-hook\\.sh"));
   with_entries(
     if .key == "hooks" then

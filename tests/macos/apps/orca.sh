@@ -297,6 +297,7 @@ jq --arg quoted "$quoted_hook" --arg single "$single_quoted_hook" '
         {command: $single},
         {command: "~/.orca/agent-hooks/claude-hook.sh>/dev/null"},
         {command: "~/.orca/agent-hooks/claude-hook.sh</dev/null"},
+        {command: ($single + "foo")},
         {command: "~/.orca/agent-hooks/claude-hook.sh.bak"},
         {command: "~/.orca/agent-hooks/claude-hook.shell"}
     ]
@@ -309,3 +310,7 @@ run_chezmoi "$test_home" cat "$claude" | jq -e --arg quoted "$quoted_hook" --arg
         "~/.orca/agent-hooks/claude-hook.sh</dev/null"
     ]
 ' >/dev/null
+
+quoted_status='/bin/sh "$HOME/.orca/agent-hooks/claude-statusline.sh"'
+jq --arg status "$quoted_status" '.statusLine.command = $status' "$test_home/claude.json" > "$claude"
+run_chezmoi "$test_home" cat "$claude" | jq -e --arg status "$quoted_status" '.statusLine.command == $status' >/dev/null
