@@ -17,8 +17,29 @@ RECTANGLE_CONFIG="$HOME/.config/rectangle/RectangleConfig.json"
 RECTANGLE_IMPORT="$HOME/Library/Application Support/Rectangle/RectangleConfig.json"
 STATS_CONFIG="$HOME/.config/stats/Stats.plist"
 STATS_TEMP_DIR=""
+restart_stats=false
 
-trap 'if [ -n "$STATS_TEMP_DIR" ]; then rm -rf "$STATS_TEMP_DIR"; fi' EXIT
+finish() {
+    local status=$? cleanup_status=0
+    if [ -n "$STATS_TEMP_DIR" ]; then
+        rm -rf "$STATS_TEMP_DIR" || cleanup_status=$?
+    fi
+    if [ "$status" -eq 0 ]; then
+        status=$cleanup_status
+    fi
+    # 이 스크립트가 종료한 Stats만 다시 열고, 설정 가져오기가 실패해도 원래 종료 코드를 유지한다.
+    if [ "$restart_stats" = true ] && ! open -g -b eu.exelban.Stats; then
+        echo "[app-settings][error] could not reopen Stats" >&2
+        if [ "$status" -eq 0 ]; then
+            status=1
+        fi
+    fi
+    if [ "$status" -eq 0 ]; then
+        echo "[app-settings][done]"
+    fi
+    exit "$status"
+}
+trap finish EXIT
 
 # Rectangle
 # - Rectangle reads this file on next launch, then renames/removes it.
@@ -34,7 +55,6 @@ fi
 # - Preserve remote credentials managed by the app, then import baseline settings.
 if [ -f "$STATS_CONFIG" ]; then
     echo "[app-settings][stats] import defaults"
-    restart_stats=false
     if killall Stats 2>/dev/null; then
         restart_stats=true
     fi
@@ -46,7 +66,7 @@ if [ -f "$STATS_CONFIG" ]; then
     cp "$STATS_CONFIG" "$STATS_IMPORT_PLIST"
     chmod 0600 "$STATS_IMPORT_PLIST"
 
-    if defaults export eu.exelban.Stats "$STATS_CURRENT_PLIST" 2>/dev/null; then
+    if defaults export eu.exelban.Stats - > "$STATS_CURRENT_PLIST" 2>/dev/null; then
         chmod 0600 "$STATS_CURRENT_PLIST"
         for key in remote_id access_token refresh_token; do
             key_file="$STATS_TEMP_DIR/$key"
@@ -60,13 +80,6 @@ if [ -f "$STATS_CONFIG" ]; then
     fi
 
     defaults import eu.exelban.Stats "$STATS_IMPORT_PLIST"
-    if [ "$restart_stats" = true ]; then
-        open -g -b eu.exelban.Stats
-    fi
-    rm -rf "$STATS_TEMP_DIR"
-    STATS_TEMP_DIR=""
 else
     echo "[app-settings][warning] Stats config not found"
 fi
-
-echo "[app-settings][done]"

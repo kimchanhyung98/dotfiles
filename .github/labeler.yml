@@ -34,6 +34,7 @@ chezmoi:
           - 'install.sh'
           - 'home/.chezmoi*'
           - 'home/.chezmoiscripts/**'
+          - 'home/.chezmoitemplates/**'
           - 'tests/*/chezmoi/**'
 
 macos:
@@ -72,7 +73,8 @@ agents:
           - 'home/dot_{claude,codex,copilot,gemini,kimi-code,kiro,omp,ruler}/**'
           - 'home/symlink_dot_skills'
           - 'home/dot_local/bin/executable_skills-sync'
-          - 'home/.chezmoiscripts/**/*-{ai-*,skills,ruler-migrate}.sh.tmpl'
+          - 'home/.chezmoiscripts/**/*-{ai-*,skills,ruler-migrate,orca-agent-hooks}.sh.tmpl'
+          - 'home/.chezmoitemplates/orca-hooks'
           - 'tests/*/skills/**'
 
 projects:

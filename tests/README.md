@@ -109,9 +109,12 @@ macOS suite는 임시 HOME에서 다음을 확인한다.
 - cmux, Rectangle, Stats와 Brewfile 관련 설정
 - Homebrew의 전체 Brewfile 동기화, 기존 xcodes 보존과 설치·검사 실패 처리
 - egasu 최초 설치와 실패 시 재시도, 기존 앱과 업데이트 설정 보존
+- Cloudflare CLI 1회 설치, `cf` 누락 시 재설치와 다른 `cf` 명령 충돌 경고
 - Stats 설정 적용 시 실행 기록·인증 정보 보존과 신규 설치 시 과거 기록 미생성
+- Stats 설정 가져오기 실패 시 종료한 앱만 다시 열고 종료 코드 유지
 - 원격 변경 없는 반복 업데이트에서 macOS 설정 복원, 배경화면 지정과 관련 프로세스 재시작
 - Orca 플러그인의 누락 설치, 기존 상태 보존, 앱 연결과 승인·오류 처리
+- Orca 상태 훅 등록·보존과 비슷한 이름의 훅 파일 제외
 - tokscale 매월 1·4·7·10·13·16·19·22·25·28일 14시 및 dotfiles 매월 1·16일 12시 launchd 계약
 - 예약 업데이트 종료 후 LaunchAgent 재등록, 실패 기록과 임시 작업 정리
 - state/cache gate가 없는 예약 작업과 tokscale submit wrapper

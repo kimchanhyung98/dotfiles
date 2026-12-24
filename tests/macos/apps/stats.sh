@@ -26,6 +26,9 @@ set -euo pipefail
 operation="$1"
 case "$operation" in export | import) ;; *) exit 1 ;; esac
 test "$2" = eu.exelban.Stats
+if [ "$operation" = import ] && [ -n "${STATS_IMPORT_STATUS:-}" ]; then
+    exit "$STATS_IMPORT_STATUS"
+fi
 shift 2
 exec /usr/bin/defaults "$operation" "$STATS_TEST_DOMAIN" "$@"
 EOF
@@ -62,7 +65,7 @@ plutil -convert xml1 -o "$test_home/current.plist" "$test_home/current.json"
 HOME="$test_home" PATH="$fake_bin:$PATH" bash "$rendered" > "$test_home/apply.log"
 test "$(cat "$STATS_TEST_KILLALL_LOG")" = "$(printf '1\nStats')"
 test "$(cat "$test_home/open.log")" = '-g -b eu.exelban.Stats'
-/usr/bin/defaults export "$STATS_TEST_DOMAIN" "$test_home/result.plist"
+/usr/bin/defaults export "$STATS_TEST_DOMAIN" - > "$test_home/result.plist"
 plutil -convert json -o "$test_home/result.json" "$test_home/result.plist"
 jq -e '
     .version == "3.0.23"
@@ -86,7 +89,7 @@ jq -e '
 STATS_KILL_STATUS=1 HOME="$test_home" PATH="$fake_bin:$PATH" bash "$rendered" > "$test_home/apply.log"
 test "$(cat "$STATS_TEST_KILLALL_LOG")" = "$(printf '1\nStats')"
 test ! -s "$test_home/open.log"
-/usr/bin/defaults export "$STATS_TEST_DOMAIN" "$test_home/fresh.plist"
+/usr/bin/defaults export "$STATS_TEST_DOMAIN" - > "$test_home/fresh.plist"
 plutil -convert json -o "$test_home/fresh.json" "$test_home/fresh.plist"
 jq -e '
     (has("version") or has("updater_check_ts") or has("support_ts")
@@ -94,3 +97,30 @@ jq -e '
     and .RAM_updateInterval == 10
     and .Sensors_state == true
 ' "$test_home/fresh.json" >/dev/null
+
+check_failure() {
+    local kill_status=$1 import_status=$2 expected_status=$3 actual_status=0
+    : > "$test_home/open.log"
+    STATS_IMPORT_STATUS="$import_status" STATS_KILL_STATUS="$kill_status" HOME="$test_home" PATH="$fake_bin:$PATH" \
+        bash "$rendered" > "$test_home/failure.log" 2>&1 || actual_status=$?
+    test "$actual_status" -eq "$expected_status"
+    if [ "$kill_status" -eq 0 ]; then
+        test "$(cat "$test_home/open.log")" = '-g -b eu.exelban.Stats'
+    else
+        test ! -s "$test_home/open.log"
+    fi
+}
+
+# 설정 가져오기가 실패해도 이 스크립트가 종료한 Stats만 다시 열고 원래 종료 코드를 유지한다.
+check_failure 0 7 7
+check_failure 1 7 7
+
+# 임시 파일은 실제로 지우되 정리 명령이 실패한 경우를 재현한다.
+cat > "$fake_bin/rm" <<'EOF'
+#!/bin/bash
+/bin/rm "$@" || exit $?
+exit 42
+EOF
+chmod +x "$fake_bin/rm"
+check_failure 0 0 42
+check_failure 0 7 7

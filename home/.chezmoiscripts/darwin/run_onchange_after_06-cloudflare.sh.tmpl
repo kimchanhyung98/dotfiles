@@ -6,8 +6,16 @@ eval "$({{ .homebrewPrefix }}/bin/brew shellenv)"
 {{ end -}}
 export PATH="$HOME/.local/bin:$PATH"
 
-if ! command -v cloudflare > /dev/null; then
+if ! command -v cloudflare > /dev/null || ! command -v cf > /dev/null; then
     npm install --global --prefix "$HOME/.local" cf@latest
 fi
 
 cloudflare --version
+# 문서에서 안내하는 cf가 다른 프로그램을 가리키면 Cloudflare CLI가 실행되지 않는다.
+cf_path="$(command -v cf || true)"
+if [[ -z $cf_path ]]; then
+    echo "[cloudflare][error] cf command not found after install" >&2
+    exit 1
+elif [[ ! $cf_path -ef $(command -v cloudflare) ]]; then
+    echo "[cloudflare][warning] cf runs $cf_path. Use cloudflare to run the Cloudflare CLI." >&2
+fi
