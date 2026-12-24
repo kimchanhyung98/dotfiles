@@ -286,3 +286,26 @@ jq '.statusLine.command = "other-status" | .hooks.Stop[0].hooks += [{command: "o
 run_chezmoi "$test_home" cat "$claude" | jq -e '
     (has("statusLine") | not) and [.hooks.Stop[].hooks[].command] == ["~/.orca/agent-hooks/claude-hook.sh"]
 ' >/dev/null
+
+# 따옴표와 셸 구문이 이어진 Orca 명령은 유지하고 이름이 비슷한 파일은 가져오지 않는다.
+quoted_hook='if [ -f "${HOME-}/.orca/agent-hooks/claude-hook.sh" ]; then /bin/sh "${HOME-}/.orca/agent-hooks/claude-hook.sh"; fi'
+single_quoted_hook="/bin/sh '$test_home/.orca/agent-hooks/claude-hook.sh'"
+jq --arg quoted "$quoted_hook" --arg single "$single_quoted_hook" '
+    .statusLine.command = "~/.orca/agent-hooks/claude-statusline.sh.bak"
+    | .hooks.Stop[0].hooks += [
+        {command: $quoted},
+        {command: $single},
+        {command: "~/.orca/agent-hooks/claude-hook.sh>/dev/null"},
+        {command: "~/.orca/agent-hooks/claude-hook.sh</dev/null"},
+        {command: "~/.orca/agent-hooks/claude-hook.sh.bak"},
+        {command: "~/.orca/agent-hooks/claude-hook.shell"}
+    ]
+' "$test_home/claude.json" > "$claude"
+run_chezmoi "$test_home" cat "$claude" | jq -e --arg quoted "$quoted_hook" --arg single "$single_quoted_hook" '
+    (has("statusLine") | not)
+    and [.hooks.Stop[].hooks[].command] == [
+        "~/.orca/agent-hooks/claude-hook.sh", $quoted, $single,
+        "~/.orca/agent-hooks/claude-hook.sh>/dev/null",
+        "~/.orca/agent-hooks/claude-hook.sh</dev/null"
+    ]
+' >/dev/null
