@@ -109,6 +109,7 @@ macOS suite는 임시 HOME에서 다음을 확인한다.
 - cmux, Rectangle, Stats와 Brewfile 관련 설정
 - Homebrew의 전체 Brewfile 동기화, 기존 xcodes 보존과 설치·검사 실패 처리
 - egasu 최초 설치와 실패 시 재시도, 기존 앱과 업데이트 설정 보존
+- Cloudflare CLI 1회 설치, `cf` 누락 시 재설치와 다른 `cf` 명령 충돌 경고
 - Stats 설정 적용 시 실행 기록·인증 정보 보존과 신규 설치 시 과거 기록 미생성
 - Stats 설정 가져오기 실패 시 종료한 앱만 다시 열고 종료 코드 유지
 - 원격 변경 없는 반복 업데이트에서 macOS 설정 복원, 배경화면 지정과 관련 프로세스 재시작

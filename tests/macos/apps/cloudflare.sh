@@ -18,7 +18,7 @@ printf 'install\n' >> "$HOME/npm-calls"
 mkdir -p "$HOME/.local/bin"
 printf '#!/bin/sh\necho 1.0.0\n' > "$HOME/.local/bin/cloudflare"
 chmod +x "$HOME/.local/bin/cloudflare"
-ln -s cloudflare "$HOME/.local/bin/cf"
+ln -sf cloudflare "$HOME/.local/bin/cf"
 EOF
 chmod +x "$test_home/bin/npm"
 run_chezmoi "$test_home" execute-template \
@@ -28,3 +28,18 @@ for _attempt in 1 2; do
 done
 test "$(wc -l < "$test_home/npm-calls" | tr -d ' ')" = 1
 test "$("$test_home/.local/bin/cf" --version)" = 1.0.0
+
+# cloudflare만 남아 있으면 다시 설치해 문서의 cf 명령을 복구한다.
+rm "$test_home/.local/bin/cf"
+HOME="$test_home" PATH="$test_home/bin:/usr/bin:/bin" bash "$test_home/install.sh"
+test "$(wc -l < "$test_home/npm-calls" | tr -d ' ')" = 2
+test "$("$test_home/.local/bin/cf" --version)" = 1.0.0
+
+# 다른 프로그램의 cf가 먼저 검색되면 설치를 바꾸지 않고 충돌을 알린다.
+rm "$test_home/.local/bin/cf"
+printf '#!/bin/sh\necho other\n' > "$test_home/bin/cf"
+chmod +x "$test_home/bin/cf"
+HOME="$test_home" PATH="$test_home/bin:/usr/bin:/bin" bash "$test_home/install.sh" 2> "$test_home/conflict.log"
+test "$(wc -l < "$test_home/npm-calls" | tr -d ' ')" = 2
+grep -Fq "cf runs $test_home/bin/cf" "$test_home/conflict.log"
+grep -Fq 'Use cloudflare' "$test_home/conflict.log"
