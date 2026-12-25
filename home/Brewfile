@@ -7,7 +7,6 @@ brew "bat"                # cat 대체 뷰어 (문법 강조)
 brew "curl"               # URL 데이터 전송
 brew "gh"                 # GitHub CLI
 brew "git"                # 버전 관리
-brew "git-lfs"            # Git 대용량 파일 지원
 brew "gnupg"              # GPG 암호화
 brew "grep"               # GNU grep
 brew "jq"                 # JSON 처리
