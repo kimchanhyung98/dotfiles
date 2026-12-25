@@ -1,3 +1,17 @@
+{{- $path := joinPath .chezmoi.destDir ".kimi-code/config.toml" -}}
+{{- $file := lstat $path -}}
+{{- $current := "" -}}
+{{- if and $file (eq $file.type "file") -}}
+{{- $current = include $path -}}
+{{- end -}}
+{{- /* Kimi 로그인 시 모델·검색·페이지 조회가 같은 지역과 인증 파일을 사용한다. */ -}}
+{{- $provider := dig "providers" "managed:kimi-code" (dict) (fromToml $current) -}}
+{{- $baseURL := "https://api.kimi.com/coding/v1" -}}
+{{- $oauth := "" -}}
+{{- if and (get $provider "oauth") (eq (get $provider "base_url") $baseURL "https://api.kimi.ai/coding/v1") -}}
+{{- $baseURL = $provider.base_url -}}
+{{- $oauth = pick $provider.oauth "storage" "key" "oauth_host" | toToml | trim -}}
+{{- end -}}
 default_model = "kimi-code/k3.1-pro"
 default_permission_mode = "auto"
 default_plan_mode = true
@@ -6,8 +20,12 @@ telemetry = false
 
 [providers."managed:kimi-code"]
 type = "kimi"
+{{- if $oauth }}
+base_url = "{{ $baseURL }}"
+{{- else }}
 # base_url = "https://api.kimi.com/coding/v1"
 # api_key = ""
+{{- end }}
 
 [models."kimi-code/k3.1-pro"]
 provider = "managed:kimi-code"
@@ -57,12 +75,19 @@ max_running_tasks = 4
 keep_alive_on_exit = false
 
 [services.moonshot_search]
-base_url = "https://api.kimi.com/coding/v1/search"
+base_url = "{{ $baseURL }}/search"
 api_key = ""
 
 [services.moonshot_fetch]
-base_url = "https://api.kimi.com/coding/v1/fetch"
+base_url = "{{ $baseURL }}/fetch"
 api_key = ""
+{{- if $oauth }}
+{{- range $section := list `providers."managed:kimi-code"` "services.moonshot_search" "services.moonshot_fetch" }}
+
+[{{ $section }}.oauth]
+{{ $oauth }}
+{{- end }}
+{{- end }}
 
 [[permission.rules]]
 decision = "allow"
@@ -75,10 +100,8 @@ pattern = "AgentSwarm"
 [[permission.rules]]
 decision = "deny"
 pattern = "Bash(rm -rf*)"
-{{- $path := joinPath .chezmoi.destDir ".kimi-code/config.toml" -}}
-{{- $file := lstat $path -}}
-{{- if and (eq .chezmoi.os "darwin") $file (eq $file.type "file") -}}
-{{- with include $path | regexFind `(?ms)^# >>> orca-managed-kimi-hooks [^\n]*>>>\n.*?^# <<< orca-managed-kimi-hooks <<<$` }}
+{{- if eq .chezmoi.os "darwin" -}}
+{{- with $current | regexFind `(?ms)^# >>> orca-managed-kimi-hooks [^\n]*>>>\n.*?^# <<< orca-managed-kimi-hooks <<<$` }}
 
 {{ . }}
 {{- end }}

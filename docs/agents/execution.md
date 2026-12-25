@@ -44,7 +44,7 @@ Kiro의 사용자 에이전트에 포함된 프롬프트는 원본 파일의 스
 | Claude Code | `~/.claude/settings.json` | 로그인, 세션, 런타임 `~/.claude.json` |
 | Codex | `~/.codex/config.toml` | 인증 저장소, 세션·기억 데이터 |
 | Antigravity | `~/.gemini/antigravity-cli/settings.json` | 로그인 데이터 |
-| Kimi Code | `~/.kimi-code/config.toml` | credentials, 세션, `tui.toml`, `mcp.json` |
+| Kimi Code | `~/.kimi-code/config.toml` | `credentials/`, 세션, `tui.toml`, `mcp.json` |
 | Kiro CLI | `~/.kiro/settings/cli.json`, `~/.kiro/agents/yolo.json` | 세션과 CLI 명령 기록 |
 | omp | `~/.omp/agent/config.yml` | `agent.db`, `models.yml`, `RULES.md` |
 
@@ -56,9 +56,10 @@ Codex 홈 설정을 갱신할 때 기존 프로젝트별 `trust_level` 값인 `t
 새 기기에 신뢰 기록을 복사하지 않으며, 훅 정의가 바뀌면 Codex에서 다시 승인해야 한다.
 설정이 심볼릭 링크이면 대상 파일에서 신뢰 기록을 읽고 링크만 일반 파일로 교체한다.
 링크 대상이 없거나 일반 파일이 아니면 링크를 그대로 두고 적용을 중단한다.
-`~/.codex/config.toml`의 TOML 문법이 잘못되면 `--force`로도 파일을 덮어쓰지 않는다.
+`~/.codex/config.toml`이나 `~/.kimi-code/config.toml`의 TOML 문법이 잘못되면 `--force`로도 해당 파일을 덮어쓰지 않는다.
 오류 메시지에 표시된 줄을 고친 뒤 `chezmoi apply`를 다시 실행한다.
-Kimi·omp가 실행 중 관리 파일을 수정해도 강제 갱신은 원본으로 덮어쓴다.
+강제 갱신은 Kimi의 모델 목록과 기본 설정, omp 설정을 저장소 원본으로 되돌린다.
+Kimi Code에 로그인한 기기에서는 모델·검색·페이지 조회에 필요한 지역별 API 주소와 OAuth 인증 파일 참조를 유지한다.
 macOS에서는 Claude·Kimi·Kiro 설정에 [Orca 상태 훅](integrations.md#orca-상태-훅)을 유지한다.
 다른 앱이 추가한 훅과 로컬 MCP 설정은 자동 병합하지 않는다.
 
