@@ -693,6 +693,10 @@ show_tooltips = false
 
 # auto_recap = true
 
+# 이 기기에서 2026년 회고 열람 또는 닫기 여부
+
+recap_2026_seen = false
+
 # Show informational server-version notices. Default: true.
 
 # Does not hide compatibility errors or version status.
