@@ -20,3 +20,10 @@
   skills:
     - path: managed-agents/knowledge-wiki
       name: knowledge-wiki
+
+- id: pretty-mermaid
+  url: https://github.com/kimchanhyung98/pretty-mermaid.git
+  branch: main
+  skills:
+    - path: skills/pretty-mermaid
+      name: pretty-mermaid

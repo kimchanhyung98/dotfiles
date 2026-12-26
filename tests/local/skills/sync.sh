@@ -73,6 +73,8 @@ HOME="$test_home" bash "$test_root/hook.sh" > "$test_root/hook.log" 2>&1 || { ca
 test "$(readlink "$test_home/.skills")" = .ruler/skills
 test ! -e "$test_home/.ruler/skills/old"
 cmp "$test_home/.ruler/overrides/pstack/SKILL.md.replace" "$test_home/.ruler/skills/pstack/SKILL.md"
+mermaid_source="$test_root/upstream/pretty-mermaid/skills/pretty-mermaid"
+diff -r "$mermaid_source" "$test_home/.ruler/skills/pretty-mermaid"
 wiki="$test_home/.ruler/skills/knowledge-wiki"
 wiki_source="$test_root/upstream/claude-quickstarts/managed-agents/knowledge-wiki"
 cat "$test_source/dot_ruler/overrides/knowledge-wiki/SKILL.md.prefix" "$wiki_source/skill.md" > "$test_root/wiki-entry"
@@ -95,12 +97,13 @@ printf 'local skill\n' > "$project/.ruler/skills/okf-consume/SKILL.md"
 git -C "$project" add -f .ruler/skills/okf-consume/SKILL.md
 HOME="$test_home" bash "$project/.ruler/scripts/skills-sync.sh" > "$test_root/project.log" 2>&1 || { cat "$test_root/project.log"; exit 1; }
 cmp "$test_root/wiki-entry" "$project/.ruler/skills/knowledge-wiki/SKILL.md"
+diff -r "$mermaid_source" "$project/.agents/skills/pretty-mermaid"
 git -C "$project" diff --exit-code -- .ruler/skills/okf-consume/SKILL.md
 
 for tool in .claude .agents .kiro; do
     test -d "$test_home/$tool/skills"
     test ! -L "$test_home/$tool/skills"
-    for name in pstack okf-generate okf-consume knowledge-wiki personal; do
+    for name in pstack okf-generate okf-consume knowledge-wiki pretty-mermaid personal; do
         diff -r "$test_home/.ruler/skills/$name" "$test_home/$tool/skills/$name"
     done
     test -x "$test_home/$tool/skills/pstack/support/run.sh"

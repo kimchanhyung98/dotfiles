@@ -18,7 +18,7 @@ test "$(readlink -f "$HOME/.kiro/steering/AGENTS.md")" = "$HOME/AGENTS.md"
 test "$(readlink -f "$HOME/.omp/agent/AGENTS.md")" = "$HOME/AGENTS.md"
 
 for tool in .claude .agents .kiro; do
-    for name in pstack okf-generate okf-consume knowledge-wiki; do
+    for name in pstack okf-generate okf-consume knowledge-wiki pretty-mermaid; do
         diff -r "$HOME/.ruler/skills/$name" "$HOME/$tool/skills/$name"
     done
 done

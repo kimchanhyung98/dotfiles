@@ -13,6 +13,7 @@
 | OKF | `open-knowledge-format/open-knowledge-format`, `main` | `skills/okf-generate` | `okf-generate` |
 | OKF | 같은 저장소 | `skills/okf-consume` | `okf-consume` |
 | Knowledge Wiki | `anthropics/claude-quickstarts`, `skills.yaml`에 지정한 커밋 | `managed-agents/knowledge-wiki` | `knowledge-wiki` |
+| Pretty Mermaid | `kimchanhyung98/pretty-mermaid`, `main` | `skills/pretty-mermaid` | `pretty-mermaid` |
 
 `knowledge-wiki`는 노트북과 스크립트를 원본 디렉터리 구조로 배포한다.
 `knowledge-wiki/SKILL.md.prefix`로 원본 앞에 스킬 이름과 설명을 추가한다.
