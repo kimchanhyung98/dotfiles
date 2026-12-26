@@ -44,7 +44,6 @@ Brewfile에서 이름을 지워도 설치된 패키지가 자동 제거되지는
 | Copilot | macOS cask, Linux 설치 스크립트 | Linux에서는 경고. macOS에서는 Brewfile 검사 실패 시 중단 |
 | Antigravity, Hermes, Kimi Code, Kiro CLI, omp | 각각의 설치 스크립트 | 선택 설치 실패는 경고 |
 | 코드 조회용 CodeGraph | npm 전역 패키지 | npm 부재·설치 실패는 경고 |
-| omp의 Kiro 연결 | `omp plugin install npm:pi-provider-kiro` | 설치 실패는 경고 |
 
 설치 블록은 기존 명령이 있으면 대체로 재설치를 생략한다.
 따라서 설치 스크립트를 다시 실행하는 것과 모든 CLI를 최신 버전으로 갱신하는 것은 다르다.

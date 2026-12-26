@@ -12,11 +12,10 @@
 | Antigravity | `gemini-4-neon-high` | 피드백 설문 비활성화 |
 | Kimi Code | `kimi-code/k3.1-pro`, effort `high` | plan 모드 기본값, 텔레메트리 비활성화 |
 | Kiro CLI | `claude-opus-5`, effort `xhigh` | `yolo` 에이전트, 텔레메트리·콘텐츠 공유 비활성화 |
-| omp | `modelRoles`로 역할별 지정 | advisor, 대체 모델 순서, 편집 시 LSP 진단 활성화 |
+| omp | 기본 GPT-6.3 Astra, 계획·하위 작업 Gemini Neon High, 검토·이미지 분석 Claude Opus 5.6 | Astra와 Opus는 서로 대체, Neon 실패 시 Opus 사용, advisor와 편집 시 LSP 진단 활성화 |
 
 모델 이름과 세부 옵션의 전체 목록은 각 설정 원본을 따른다.
-omp는 기본·계획·검토·이미지 같은 역할을 분리하며 `@role` 참조와 역할별 fallback을 선언한다.
-Kiro 연결 확장을 설치해도 그 프로바이더를 모든 역할에서 사용한다는 뜻은 아니다.
+omp는 `@role`로 다른 역할의 모델을 참조하고, 대체 모델은 `retry.fallbackChains`에서 모델별로 지정한다.
 Hermes와 Copilot의 기본 모델 설정 파일은 이 저장소에서 배포하지 않는다.
 
 ## 승인과 접근 범위

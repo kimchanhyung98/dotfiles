@@ -1,7 +1,6 @@
 #!/bin/bash
 #
-# AI Tools and extensions (Linux): required claude/codex, optional integrations
-# Runs once on first setup
+# Linux AI 도구 설치 (Claude Code·Codex 필수, 나머지 선택)
 
 {{ if ne .chezmoi.os "linux" }}
 exit 0
@@ -90,7 +89,7 @@ else
     echo "[ai-tools][codegraph-mcp] claude or codegraph not found, skipping MCP registration"
 fi
 
-# GitHub Copilot CLI (optional; Claude and Codex are the required AI CLIs)
+# GitHub Copilot CLI 선택 설치
 if ! command -v copilot &>/dev/null; then
     echo "[ai-tools][copilot] installing"
     installer=$(mktemp)
@@ -175,16 +174,6 @@ if ! command -v omp &>/dev/null; then
     rm -f "$installer"
 else
     echo "[ai-tools][omp] already installed ($(omp --version 2>/dev/null || echo 'unknown'))"
-fi
-
-# omp kiro provider (fallback 체인이 kiro/* 모델을 참조한다)
-if command -v omp &>/dev/null; then
-    if omp plugin list 2>/dev/null | grep 'pi-provider-kiro' >/dev/null; then
-        echo "[ai-tools][omp] pi-provider-kiro already installed"
-    else
-        echo "[ai-tools][omp] installing pi-provider-kiro"
-        omp plugin install npm:pi-provider-kiro || echo "[ai-tools][warning] pi-provider-kiro installation failed"
-    fi
 fi
 
 echo "[ai-tools][done]"

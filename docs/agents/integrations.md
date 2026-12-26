@@ -28,7 +28,6 @@ Claude는 설정 파일의 `enabledPlugins`와 marketplace 선언을 사용한�
 정확한 활성·비활성 목록은 [Claude 설정](../../home/dot_claude/settings.json.tmpl)을 따른다.
 
 Codex는 홈 설정의 `[plugins]`와 `[marketplaces]`에 확장을 선언한다.
-omp의 Kiro 연결은 CLI 설치 단계에서 별도 확장을 준비한다.
 설정에 이름이 있다는 사실과 플러그인이 실제 설치·인증되어 작업에 성공한다는 사실은 구분한다.
 
 ## 작업 파일과 문서 지원
