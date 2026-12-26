@@ -14,7 +14,7 @@ run_chezmoi "$test_home" execute-template \
     < "$repo_dir/home/dot_gemini/antigravity-cli/private_settings.json.tmpl" > "$rendered"
 
 jq empty "$rendered"
-jq -e '.model == "gemini-4-carbon-high"' "$rendered" >/dev/null
+jq -e '.model == "gemini-4-neon-high"' "$rendered" >/dev/null
 jq -e '.toolPermission == "always-proceed"' "$rendered" >/dev/null
 jq -e '.artifactReviewPolicy == "always-proceed"' "$rendered" >/dev/null
 jq -e '
@@ -39,14 +39,15 @@ grep -Fxq ".gemini/config/mcp_config.json" <<<"$managed"
 grep -Fxq ".gemini/config/skills.json" <<<"$managed"
 grep -Fxq ".gemini/GEMINI.md" <<<"$managed"
 
-# GEMINI.md 심링크 배포 검증
+# GEMINI.md 심볼릭 링크 검증
 mkdir -p "$test_home/.gemini"
 run_chezmoi "$test_home" apply "$test_home/.gemini/GEMINI.md"
 [ -L "$test_home/.gemini/GEMINI.md" ]
 [ "$(readlink "$test_home/.gemini/GEMINI.md")" = "../AGENTS.md" ]
 
-# dangerous alias 대신 persistent 설정을 사용하므로 agy alias가 등록되지 않아야 함
-! grep -Fq "alias agy=" "$repo_dir/home/dot_config/zsh/50-aliases.zsh"
+# agy 셸 별칭 미등록 확인
+HOME="$test_home" zsh -fc 'source "$1" && ! alias agy >/dev/null' -- \
+    "$repo_dir/home/dot_config/zsh/50-aliases.zsh"
 
 # 전역 MCP 설정 검증
 mcp_rendered="$test_home/mcp_config.json"
@@ -61,14 +62,14 @@ jq -e '
       and has("sequential-thinking")
 ' "$mcp_rendered" >/dev/null
 
-# 전역 skills 설정 검증
+# 전역 스킬 설정 검증
 skills_rendered="$test_home/skills.json"
 run_chezmoi "$test_home" execute-template \
     < "$repo_dir/home/dot_gemini/config/skills.json.tmpl" > "$skills_rendered"
 jq empty "$skills_rendered"
 jq -e '.entries[0].path == "~/.skills"' "$skills_rendered" >/dev/null
 
-# agy CLI 가 설치되어 있으면 mcp list 파싱 검증
+# agy 설치 시 MCP 서버 목록 검증
 if command -v agy >/dev/null 2>&1; then
     mkdir -p "$test_home/.gemini/config"
     cp "$mcp_rendered" "$test_home/.gemini/config/mcp_config.json"
