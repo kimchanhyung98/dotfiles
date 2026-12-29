@@ -40,6 +40,7 @@ make check
 검사 범위:
 
 - 일반 Bash·Zsh script와 JSON 문법
+- Husky 커밋 제목과 브랜치 이름 검증, 보호 훅의 허용·차단 예시
 - ShellCheck가 설치된 경우 severity error 검사
 - 홈 Codex·omp 설정 렌더링과 배포 결과
 - 반복 가능한 dotfiles update와 dirty source 차단
@@ -51,7 +52,7 @@ make check
 - 로컬 Git 원격으로 YAML 스킬의 최초 설치·브랜치 갱신과 실행 권한 보존 확인
 - 홈에서 `setup` 실행, 준비 명령 실패 시 Ruler 배포 중단
 - 원격 실패 시 기존 배포본 보존, 목록 밖 사용자 스킬 보존
-- 캐시에 있는 고정 커밋의 원격 없는 동기화, 원격 브랜치 되감기 반영
+- 홈과 프로젝트의 스킬 목록 일치 및 브랜치 변경 반영
 - 대소문자만 다른 진입 파일이 여러 개면 `SKILL.md`를 우선하고 정확한 이름이 없으면 배포 중단
 - 진입 파일 누락·디렉터리·빈 교체 파일이 있으면 기존 스킬 원본과 출력 유지, 유효한 교체 파일 허용
 - 프로젝트에서 다운로드 경로의 Git 제외 규칙 누락, 직접 추적하는 진입 파일의 빈 내용·심볼릭 링크 감지 시 Ruler 배포 중단
@@ -107,6 +108,7 @@ macOS suite는 임시 HOME에서 다음을 확인한다.
 - managed template 렌더링과 apply dry-run
 - AI 도구 설정 렌더 결과와 Codex 템플릿·배포 파일의 일치
 - cmux, Rectangle, Stats와 Brewfile 관련 설정
+- 최소 PATH에서 AI 도구 탐색과 Claude의 CodeGraph MCP 등록
 - Homebrew의 전체 Brewfile 동기화, 기존 xcodes 보존과 설치·검사 실패 처리
 - egasu 최초 설치와 실패 시 재시도, 기존 앱과 업데이트 설정 보존
 - Cloudflare CLI 1회 설치, `cf` 누락 시 재설치와 다른 `cf` 명령 충돌 경고
@@ -148,6 +150,7 @@ non-root image를 만들고 같은 검사를 container에서 실행한다.
 - actual `chezmoi apply` 후 스크립트·외부 아카이브를 제외한 관리 파일의 `chezmoi verify`
 - macOS 전용 target 제외
 - login shell, timezone과 기본 editor 설정
+- CodeGraph 설치 실패 후 재실행과 사용자 경로 설치
 - Zsh 설정과 공통 skills topology
 - 렌더된 공통·Linux script의 Bash 문법·ShellCheck
 

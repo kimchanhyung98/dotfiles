@@ -13,25 +13,14 @@ sources=$(yq -o=json -I=0 '.[]' "$scripts/skills.yaml")
 while IFS= read -r source; do
     id=$(yq -er '.id' <<< "$source")
     url=$(yq -er '.url' <<< "$source")
-    commit=$(yq -r '.commit // ""' <<< "$source")
+    branch=$(yq -er '.branch' <<< "$source")
     clone="$repo/.temp/upstream/$id"
 
-    if [[ -n $commit && ! $commit =~ ^[0-9a-f]{40}$ ]]; then
-        echo "[skills-sync][error] invalid commit for $id: $commit" >&2
-        exit 1
-    fi
+    git check-ref-format "refs/heads/$branch"
     git init --quiet --bare "$clone.git"
-    if [[ -n $commit ]]; then
-        # 고정 커밋이 이미 캐시에 있으면 원격에 접속하지 않는다.
-        if ! git --git-dir="$clone.git" cat-file -e "$commit^{commit}" 2>/dev/null; then
-            git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "$commit"
-        fi
-    else
-        branch=$(yq -er '.branch' <<< "$source")
-        # 이번에 가져온 브랜치 끝 커밋만 배포해 원격에서 철회한 커밋이 남지 않게 한다.
-        git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "refs/heads/$branch"
-        commit=$(git --git-dir="$clone.git" rev-parse --verify 'FETCH_HEAD^{commit}')
-    fi
+    # 원격 브랜치가 되돌아가도 이번에 가져온 내용만 사용한다.
+    git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "refs/heads/$branch"
+    commit=$(git --git-dir="$clone.git" rev-parse --verify 'FETCH_HEAD^{commit}')
 
     entries=$(yq -r '.skills[] | [.name, .path] | @tsv' <<< "$source")
     while IFS=$'\t' read -r name source_path; do

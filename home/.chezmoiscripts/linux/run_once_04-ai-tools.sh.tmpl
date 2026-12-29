@@ -68,7 +68,7 @@ elif ! command -v codegraph &>/dev/null; then
     echo "[ai-tools][codegraph] installing"
     NPM_CACHE_DIR="${TMPDIR:-/tmp}/dotfiles-npm-cache"
     mkdir -p "$NPM_CACHE_DIR"
-    npm install -g @colbymchenry/codegraph@latest --cache "$NPM_CACHE_DIR" || echo "[ai-tools][warning] CodeGraph install failed"
+    npm install -g --prefix "$HOME/.local" @colbymchenry/codegraph@latest --cache "$NPM_CACHE_DIR" || echo "[ai-tools][warning] CodeGraph install failed"
     if ! command -v codegraph &>/dev/null; then
         echo "[ai-tools][warning] CodeGraph command still not found after installation"
     fi

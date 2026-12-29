@@ -10,7 +10,7 @@ set -eufo pipefail
 
 echo "[ai-core][start]"
 
-export PATH="$HOME/.local/bin:$HOME/.claude/local/bin:$PATH:$HOME/.kimi-code/bin"
+export PATH="$HOME/.local/bin:$HOME/.claude/local/bin:{{ .homebrewPrefix }}/bin:$PATH:$HOME/.kimi-code/bin"
 
 # Claude Code
 if ! command -v claude &>/dev/null; then

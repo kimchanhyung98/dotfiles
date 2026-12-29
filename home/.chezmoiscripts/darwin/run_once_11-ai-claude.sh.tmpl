@@ -10,6 +10,8 @@ set -eufo pipefail
 
 echo "[ai-claude][start]"
 
+export PATH="$HOME/.local/bin:$HOME/.claude/local/bin:{{ .homebrewPrefix }}/bin:$PATH"
+
 # CodeGraph MCP
 # - Claude Code용 로컬 코드 인텔리전스 서버
 if ! claude mcp list 2>/dev/null | grep "codegraph" >/dev/null; then

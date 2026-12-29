@@ -9,10 +9,10 @@
 
 | 묶음 | 원본 | 가져오는 경로 | 설치 이름 |
 |---|---|---|---|
-| Pstack | `cursor/plugins`, `skills.yaml`에 지정한 커밋 | `pstack` 전체 | `pstack` |
+| Pstack | `cursor/plugins`, `main` | `pstack` 전체 | `pstack` |
 | OKF | `open-knowledge-format/open-knowledge-format`, `main` | `skills/okf-generate` | `okf-generate` |
 | OKF | 같은 저장소 | `skills/okf-consume` | `okf-consume` |
-| Knowledge Wiki | `anthropics/claude-quickstarts`, `skills.yaml`에 지정한 커밋 | `managed-agents/knowledge-wiki` | `knowledge-wiki` |
+| Knowledge Wiki | `anthropics/claude-quickstarts`, `main` | `managed-agents/knowledge-wiki` | `knowledge-wiki` |
 | Pretty Mermaid | `kimchanhyung98/pretty-mermaid`, `main` | `skills/pretty-mermaid` | `pretty-mermaid` |
 
 `knowledge-wiki`는 노트북과 스크립트를 원본 디렉터리 구조로 배포한다.
@@ -45,7 +45,7 @@ Claude Code는 `.claude/skills/<이름>/SKILL.md` 한 단계만 스킬로 인식
 진입 파일은 기존 스킬을 교체하기 전에 검사한다.
 `SKILL.md.replace`가 있으면 그 파일에 내용이 있어야 하고, 없으면 원본의 `SKILL.md`에 내용이 있어야 한다.
 진입 파일이 디렉터리나 심볼릭 링크이면 동기화를 중단한다.
-이 검사는 스킬마다 차례로 실행하므로, 같은 실행에서 앞서 처리한 스킬 원본은 새 커밋으로 바뀐 상태로 남는다.
+홈은 모든 원본을 준비한 뒤 교체하고, 프로젝트는 원본별로 교체한다.
 프로젝트에서는 `SKILL.md`를 Git 제외 대상으로 등록하거나 직접 추적해야 한다.
 제외 규칙이 빠지면 이전 다운로드가 남아 있어도 배포하지 않는다.
 직접 추적하는 진입 파일도 없거나 비어 있으면 Ruler를 실행하지 않는다.
@@ -61,22 +61,16 @@ Claude Code는 `.claude/skills/<이름>/SKILL.md` 한 단계만 스킬로 인식
 | 추가·교체 파일 | `.ruler/overrides` | `~/.ruler/overrides` |
 | 준비 명령의 작업 디렉터리 | 프로젝트 루트 | 사용자 홈 |
 
-YAML에는 `id`, `url`, `skills`와 원본 버전을 지정하는 `branch` 또는 `commit`을 선언한다.
+홈과 프로젝트의 `skills.yaml`에 `id`, `url`, `branch`, `skills`를 함께 지정한다.
 각 스킬의 `path`는 원격 저장소 안의 경로이고 `name`은 배포 원본에 사용할 디렉터리 이름이다.
 선택 항목인 `setup`은 Bash 명령이며 동기화할 때마다 실행한다.
 이 목록과 준비 명령은 신뢰하는 저장소 설정으로 관리한다.
 
 ## 동기화와 배포
 
-모든 원본은 원격 캐시의 `<id>.git`에 커밋을 가져온 뒤 `git archive`로 지정한 경로만 추출한다.
-캐시에 남은 파일이나 로컬 수정은 배포에 섞이지 않는다.
-브랜치를 지정한 원본은 동기화할 때마다 해당 브랜치의 끝 커밋을 가져와 배포한다.
-원격에서 브랜치를 되돌리면 다음 동기화부터 되돌린 커밋의 내용을 배포한다.
-Pstack과 Knowledge Wiki는 검토하지 않은 지침이나 스크립트가 자동으로 배포되지 않도록 원본 커밋의 40자리 SHA로 버전을 고정한다.
-고정한 커밋이 캐시에 있으면 원격에 접속하지 않고, 없을 때만 원격에서 가져온다.
-커밋을 가져오거나 추출하지 못하면 배포를 중단한다.
+동기화할 때마다 지정한 원격 브랜치에서 최신 스킬을 가져온다.
+다운로드나 파일 추출에 실패하면 배포를 중단한다.
 이전 버전이 브랜치 원본용으로 만든 작업 디렉터리 캐시(`<id>`)는 더 이상 사용하지 않으므로 지워도 된다.
-고정한 스킬을 갱신하려면 원본 변경을 검토한 뒤 프로젝트와 홈의 `skills.yaml`에서 해당 원본의 `commit`을 같은 SHA로 변경한다.
 필요한 원본을 복사하고 준비 명령을 마친 뒤 Ruler를 실행한다.
 준비 명령이 실패하면 Ruler 단계로 진행하지 않는다.
 
@@ -116,9 +110,7 @@ Ruler 0.3.46에서 마지막 스킬 원본까지 없앤 경우에는 `--no-skill
 프로젝트 명령은 `npm run ruler:apply -- --no-skills`다.
 비관리 출력과 같은 이름이 충돌하면 Ruler는 기존 비관리 스킬을 보존하고 해당 배포를 건너뛴다.
 
-원격 갱신·준비 명령 실패는 이후 배포를 중단한다.
-그전에 갱신한 캐시나 원본 전체를 자동 복구하는 트랜잭션은 없다.
-배포 결과가 유지됐더라도 원본까지 변경 전 상태라는 뜻은 아니다.
+동기화에 실패해도 이미 교체한 원본은 자동 복구하지 않는다.
 
 - 배포 전 스크립트는 기존 `~/.skills`를 제거하며 그 안의 스킬을 이전하거나 백업하지 않는다.
 - `~/.claude/skills`, `~/.agents/skills`, `~/.codex/skills`, `~/.kiro/skills`가 심볼릭 링크이면 링크만 제거한다.

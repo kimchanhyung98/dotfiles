@@ -1,3 +1,12 @@
+{{- $path := joinPath .chezmoi.destDir ".codex/config.toml" }}
+{{- $local := dict }}
+{{- if lstat $path }}
+{{- $file := stat $path }}
+{{- if or (not $file) (ne $file.type "file") }}
+{{- fail (printf "%s must resolve to a regular file" $path) }}
+{{- end }}
+{{- $local = include $path | fromToml }}
+{{- end -}}
 #:schema https://developers.openai.com/codex/config-schema.json
 
 # https://developers.openai.com/codex/config-sample
@@ -736,6 +745,10 @@ status_line = ["model-with-reasoning", "context-remaining", "git-branch", "curre
 # and task-progress.
 
 terminal_title = ["project"]
+{{- $tui := get $local "tui" }}
+{{- if and (kindIs "map" $tui) (kindIs "bool" (get $tui "screen_reader_detection_done")) }}
+screen_reader_detection_done = {{ $tui.screen_reader_detection_done }}
+{{- end }}
 
 # Syntax-highlighting theme (kebab-case). Use /theme in the TUI to preview and save.
 
@@ -1339,13 +1352,6 @@ default_tools_approval_mode = "writes" # auto | prompt | writes | approve
 
 # trust_level = "trusted" # or "untrusted"
 {{- /* Preserve only the trust decisions already made on this machine. */}}
-{{- $path := joinPath .chezmoi.destDir ".codex/config.toml" }}
-{{- if lstat $path }}
-{{- $file := stat $path }}
-{{- if or (not $file) (ne $file.type "file") }}
-{{- fail (printf "%s must resolve to a regular file" $path) }}
-{{- end }}
-{{- $local := include $path | fromToml }}
 {{- range $project, $settings := get $local "projects" | default dict }}
 {{- if eq (get $settings "trust_level") "trusted" "untrusted" }}
 
@@ -1361,7 +1367,6 @@ trust_level = {{ $settings.trust_level | quote }}
 enabled = {{ $state.enabled | toJson }}
 {{- end }}
 trusted_hash = {{ $state.trusted_hash | quote }}
-{{- end }}
 {{- end }}
 {{- end }}
 

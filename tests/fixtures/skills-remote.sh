@@ -16,7 +16,7 @@ configure_skills_remotes() {
         url=$(yq -r '.url' <<< "$source")
         remote="$remote_root/$id"
         git config --global "url.file://$remote.insteadOf" "$url"
-        git init --quiet -b "$(yq -r '.branch // "main"' <<< "$source")" "$remote"
+        git init --quiet -b "$(yq -r '.branch' <<< "$source")" "$remote"
         entries=$(yq -o=json -I=0 '.skills[]' <<< "$source")
         while IFS= read -r entry; do
             path=$(yq -r '.path' <<< "$entry")
@@ -44,15 +44,6 @@ configure_skills_remotes() {
         git -C "$remote" add .
         git -C "$remote" commit --quiet -m 'First skills fixture'
     done <<< "$sources"
-}
-
-pin_fixture_commits() {
-    local remote_root=$1 manifest=$2 ids id commit
-    ids=$(yq -r '.[] | select(has("commit")) | .id' "$manifest")
-    while IFS= read -r id; do
-        commit=$(git -C "$remote_root/$id" rev-parse HEAD)
-        ID="$id" COMMIT="$commit" yq -i '(.[] | select(.id == strenv(ID))).commit = strenv(COMMIT)' "$manifest"
-    done <<< "$ids"
 }
 
 advance_skills_remote() {

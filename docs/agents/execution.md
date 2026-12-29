@@ -33,6 +33,7 @@ Hermes와 Copilot의 기본 모델 설정 파일은 이 저장소에서 배포�
 셸 하위 프로세스나 모든 외부 쓰기를 차단하는 운영체제 격리를 보장하지 않는다.
 격리가 필요한 작업은 별도의 제한된 실행 환경에서 수행한다.
 
+Claude Code와 Codex의 [공통 훅](../../.hooks/pre_tool_use.sh)이 차단한 명령은 사용자 승인 후 `USER_APPROVED=1`을 앞에 붙여 재시도한다.
 홈 Kimi·Kiro·omp 설정은 작업 저장소의 `.hooks/*.sh`를 전역 훅으로 실행하도록 연결하지 않는다.
 Kiro의 사용자 에이전트에 포함된 프롬프트는 원본 파일의 스냅샷이며 CLI 업데이트가 자동 교체하지 않는다.
 
@@ -52,6 +53,7 @@ omp의 이력과 세션을 다른 사용자가 읽지 못하도록 `~/.omp/agent
 Codex CLI는 `cli_auth_credentials_store = "file"`로 인증 정보를 파일에 저장하며 저장소에서 인증 정보 자체는 관리하지 않는다.
 Codex 홈 설정을 갱신할 때 기존 프로젝트별 `trust_level` 값인 `trusted`와 `untrusted`를 유지한다.
 현재 기기의 `hooks.state`에서 SHA-256 형식의 `trusted_hash`를 유지하고 `enabled` 값이 있으면 함께 유지한다.
+기기의 `tui.screen_reader_detection_done`은 불리언 값만 유지한다.
 새 기기에 신뢰 기록을 복사하지 않으며, 훅 정의가 바뀌면 Codex에서 다시 승인해야 한다.
 설정이 심볼릭 링크이면 대상 파일에서 신뢰 기록을 읽고 링크만 일반 파일로 교체한다.
 링크 대상이 없거나 일반 파일이 아니면 링크를 그대로 두고 적용을 중단한다.
@@ -63,7 +65,7 @@ macOS에서는 Claude·Kimi·Kiro 설정에 [Orca 상태 훅](integrations.md#or
 다른 앱이 추가한 훅과 로컬 MCP 설정은 자동 병합하지 않는다.
 
 적용 전 차이 확인과 유지할 값의 반영 기준은 [설정 원본과 적용](../configuration/management.md)을 따른다.
-프로젝트의 Codex 설정과 홈 템플릿은 별도 파일이다. 양쪽을 바꾸는 요청일 때 각각 확인한다.
+프로젝트 루트와 `home/`의 공통 AI 설정은 특별한 이유가 없으면 동일하게 유지한다.
 Codex 설정의 기존 샘플 주석과 섹션을 보존하며 활성 키만 남기는 방식으로 다시 직렬화하지 않는다.
 
 ## 구현 근거

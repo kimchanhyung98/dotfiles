@@ -17,10 +17,8 @@ git -C "$okf_remote" commit --quiet -m 'Use a mixed-case skill entry'
 configure_chezmoi_test_home "$test_home"
 test_source="$test_home/.local/share/chezmoi-test"
 cmp "$repo_dir/.ruler/scripts/skills.yaml" "$test_source/dot_ruler/scripts/skills.yaml"
-for id in cursor-plugins claude-quickstarts; do
-    ID="$id" yq -e '.[] | select(.id == strenv(ID)) | .commit | test("^[0-9a-f]{40}$")' "$test_source/dot_ruler/scripts/skills.yaml" >/dev/null
-done
-pin_fixture_commits "$test_root/upstream" "$test_source/dot_ruler/scripts/skills.yaml"
+yq -o=json '.' "$repo_dir/.ruler/scripts/skills.yaml" |
+    jq -e 'length > 0 and all(.[]; (.branch | type == "string" and length > 0) and (has("commit") | not))' >/dev/null
 yq -i '.[1].setup = "pwd >> setup.log"' "$test_source/dot_ruler/scripts/skills.yaml"
 for name in okf-generate okf-consume; do
     mkdir -p "$test_source/dot_ruler/overrides/$name"
@@ -90,12 +88,14 @@ project="$test_root/project"
 git init --quiet "$project"
 mkdir -p "$project/.ruler/skills/okf-consume"
 cp -R "$repo_dir/.ruler"/{scripts,overrides,AGENTS.md,ruler.toml} "$project/.ruler/"
-pin_fixture_commits "$test_root/upstream" "$project/.ruler/scripts/skills.yaml"
 cp "$repo_dir/.ruler/skills/.gitignore" "$project/.ruler/skills/"
 ln -s "$repo_dir/node_modules" "$project/node_modules"
 printf 'local skill\n' > "$project/.ruler/skills/okf-consume/SKILL.md"
 git -C "$project" add -f .ruler/skills/okf-consume/SKILL.md
 HOME="$test_home" bash "$project/.ruler/scripts/skills-sync.sh" > "$test_root/project.log" 2>&1 || { cat "$test_root/project.log"; exit 1; }
+for output in AGENTS.md CLAUDE.md .kiro/steering/ruler_kiro_instructions.md; do
+    sed -n '/^# AGENTS.md$/,$p' "$project/$output" | cmp "$project/.ruler/AGENTS.md" -
+done
 cmp "$test_root/wiki-entry" "$project/.ruler/skills/knowledge-wiki/SKILL.md"
 diff -r "$mermaid_source" "$project/.agents/skills/pretty-mermaid"
 git -C "$project" diff --exit-code -- .ruler/skills/okf-consume/SKILL.md
@@ -131,30 +131,23 @@ for name in okf-generate okf-consume; do
     test ! -e "$test_home/.ruler/skills/$name/README.md.replace"
 done
 
-# 원격 브랜치가 바뀌어도 프로젝트와 홈은 지정한 커밋만 배포한다.
+# YAML 변경 없이 Pstack과 Knowledge Wiki의 브랜치 변경이 세 출력에 반영된다.
 advance_skills_remote "$remote" pstack
 printf 'updated wiki instructions\n' >> "$wiki_source/skill.md"
 git -C "$wiki_source" commit --quiet -am 'Update wiki fixture'
+cat "$test_source/dot_ruler/overrides/knowledge-wiki/SKILL.md.prefix" "$wiki_source/skill.md" > "$test_root/wiki-entry"
 run_sync
 HOME="$test_home" bash "$project/.ruler/scripts/skills-sync.sh" > "$test_root/project.log" 2>&1 || { cat "$test_root/project.log"; exit 1; }
 for root in "$project" "$test_home"; do
-    test ! -e "$root/.agents/skills/pstack/new.md"
-    grep -Fxq 'version 1' "$root/.agents/skills/pstack/skills/fixture/SKILL.md"
-    cmp "$test_root/wiki-entry" "$root/.agents/skills/knowledge-wiki/SKILL.md"
+    for tool in .ruler .agents .claude .kiro; do
+        test -f "$root/$tool/skills/pstack/new.md"
+        grep -Fxq 'version 2' "$root/$tool/skills/pstack/skills/fixture/SKILL.md"
+        cmp "$test_root/wiki-entry" "$root/$tool/skills/knowledge-wiki/SKILL.md"
+    done
 done
 
 manifest="$test_home/.ruler/scripts/skills.yaml"
-yq -i '.[0].commit = "main"' "$manifest"
-if run_sync > "$test_root/expected-failure.log" 2>&1; then
-    echo '[test][error] 브랜치 이름을 고정 커밋으로 허용했습니다.' >&2
-    exit 1
-fi
-grep -Fq 'invalid commit for cursor-plugins' "$test_root/expected-failure.log"
-test ! -e "$test_home/.ruler/skills/pstack/new.md"
-
-# 고정 커밋과 브랜치 원문을 갱신한 뒤 추가·교체 내용을 중복 없이 적용한다.
-pin_fixture_commits "$test_root/upstream" "$manifest"
-cat "$test_source/dot_ruler/overrides/knowledge-wiki/SKILL.md.prefix" "$wiki_source/skill.md" > "$test_root/wiki-entry"
+# 브랜치 원문을 다시 갱신한 뒤 추가·교체 내용을 중복 없이 적용한다.
 for entry in okf-generate/Skill.MD okf-consume/SKILL.md; do
     printf 'updated upstream instructions\n' >> "$okf_remote/skills/$entry"
     printf 'updated upstream README\n' >> "$okf_remote/skills/${entry%/*}/README.md"
@@ -240,29 +233,30 @@ mv "$test_root/disconnected" "$remote"
 cp "$test_source/dot_ruler/scripts/skills.yaml" "$manifest"
 run_chezmoi "$test_home" verify --exclude=scripts --refresh-externals=never
 
-# 고정 커밋이 캐시에 있으면 해당 원격 없이 동기화하고, 캐시에 없는 커밋은 중단한다.
+# 마지막 원격을 읽지 못하면 앞선 원본의 변경도 홈과 기존 출력에 반영하지 않는다.
 pstack_remote="$test_root/upstream/cursor-plugins"
-wiki_remote="$test_root/upstream/claude-quickstarts"
-mv "$pstack_remote" "$test_root/pstack-disconnected"
-mv "$wiki_remote" "$test_root/wiki-disconnected"
-run_sync
-HOME="$test_home" bash "$project/.ruler/scripts/skills-sync.sh" > "$test_root/project.log" 2>&1 || { cat "$test_root/project.log"; exit 1; }
-mv "$test_root/pstack-disconnected" "$pstack_remote"
 printf 'version 3\n' >> "$pstack_remote/pstack/skills/fixture/SKILL.md"
-git -C "$pstack_remote" commit --quiet -am 'Add uncached fixture commit'
-COMMIT=$(git -C "$pstack_remote" rev-parse HEAD) yq -i '.[0].commit = strenv(COMMIT)' "$manifest"
-mv "$pstack_remote" "$test_root/pstack-disconnected"
-cp -R "$test_home/.agents/skills" "$test_root/before-uncached"
+git -C "$pstack_remote" commit --quiet -am 'Advance first skill before later fetch fails'
+mermaid_remote="$test_root/upstream/pretty-mermaid"
+mv "$mermaid_remote" "$test_root/mermaid-disconnected"
 if run_sync > "$test_root/expected-failure.log" 2>&1; then
-    echo '[test][error] 캐시에 없는 고정 커밋을 원격 없이 배포했습니다.' >&2
+    echo '[test][error] 오프라인 상태에서 오래된 캐시를 배포했습니다.' >&2
     exit 1
 fi
-# 실패 원인이 연결을 끊은 Pstack 원격인지 확인한다.
-grep -Fq "$pstack_remote" "$test_root/expected-failure.log"
-diff -r "$test_root/before-uncached" "$test_home/.agents/skills"
-mv "$test_root/pstack-disconnected" "$pstack_remote"
-mv "$test_root/wiki-disconnected" "$wiki_remote"
+grep -Fq "$mermaid_remote" "$test_root/expected-failure.log"
+for tool in .skills .agents/skills .claude/skills .kiro/skills; do
+    cmp "$test_root/before/pstack/skills/fixture/SKILL.md" "$test_home/$tool/pstack/skills/fixture/SKILL.md"
+done
+mv "$test_root/mermaid-disconnected" "$mermaid_remote"
+
+# 기본 브랜치가 아닌 이름도 설정에 따라 가져온다.
+git -C "$pstack_remote" branch releases/test HEAD~1
+yq -i '.[0].branch = "releases/test"' "$manifest"
+run_sync
+cmp "$test_root/before/pstack/skills/fixture/SKILL.md" "$test_home/.agents/skills/pstack/skills/fixture/SKILL.md"
 cp "$test_source/dot_ruler/scripts/skills.yaml" "$manifest"
+run_sync
+grep -Fxq 'version 3' "$test_home/.agents/skills/pstack/skills/fixture/SKILL.md"
 
 # 원격 브랜치를 되돌리면 철회한 커밋의 내용을 배포하지 않는다.
 okf_base=$(git -C "$okf_remote" rev-parse HEAD)

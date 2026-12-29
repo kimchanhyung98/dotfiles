@@ -18,9 +18,15 @@ cp "$codex_config" "$test_home/fresh.toml"
 run_chezmoi "$test_home" apply --include=files "$codex_config"
 cmp "$test_home/fresh.toml" "$codex_config"
 
-# 기존 신뢰 결정만 유지하고 나머지 설정은 저장소 원본으로 되돌린다.
+# 기기별 신뢰 결정과 화면 읽기 감지 상태만 유지한다.
 cat > "$test_home/local.toml" <<'EOF'
 model = "local"
+approval_policy = "never"
+default_permissions = ":read-only"
+cli_auth_credentials_store = "keyring"
+[tui]
+screen_reader_detection_done = true
+extra = true
 [projects."/tmp/one.with spaces"]
 trust_level = "trusted"
 extra = true
@@ -45,7 +51,11 @@ for file in "$test_home/fresh.toml" "$codex_config"; do
     run_chezmoi "$test_home" execute-template --with-stdin \
         '{{ fromToml .chezmoi.stdin | toJson }}' < "$file"
 done | jq -es '
-    .[1] == (.[0] | .projects = {
+    .[0].approval_policy == "on-request" and
+    .[0].default_permissions == ":danger-full-access" and
+    .[0].cli_auth_credentials_store == "file" and
+    (.[0].tui | has("screen_reader_detection_done") | not) and
+    .[1] == (.[0] | .tui.screen_reader_detection_done = true | .projects = {
         "/tmp/one.with spaces": {trust_level: "trusted"},
         "/tmp/two": {trust_level: "untrusted"}
     } | .hooks.state = {
@@ -63,6 +73,18 @@ run_chezmoi "$test_home" apply --force --include=files "$codex_config"
 test ! -L "$codex_config"
 cmp "$test_home/expected.toml" "$codex_config"
 cmp "$test_home/local.toml" "$test_home/linked.toml"
+
+# false도 보존하되 불리언이 아닌 값은 쓰지 않는다.
+for value in false '"true"' 1; do
+    printf '[tui]\nscreen_reader_detection_done = %s\n' "$value" > "$codex_config"
+    run_chezmoi "$test_home" apply --force --include=files "$codex_config"
+    if [[ $value == false ]]; then
+        grep -Fxq 'screen_reader_detection_done = false' "$codex_config"
+    else
+        cmp "$test_home/fresh.toml" "$codex_config"
+    fi
+    run_chezmoi "$test_home" verify "$codex_config"
+done
 
 expect_apply_failure() {
     if run_chezmoi "$test_home" apply --force --include=files "$codex_config" 2>"$test_home/apply.log"; then
