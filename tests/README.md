@@ -40,6 +40,7 @@ make check
 검사 범위:
 
 - 일반 Bash·Zsh script와 JSON 문법
+- Husky 커밋 제목과 브랜치 이름 검증, 보호 훅의 허용·차단 예시
 - ShellCheck가 설치된 경우 severity error 검사
 - 홈 Codex·omp 설정 렌더링과 배포 결과
 - 반복 가능한 dotfiles update와 dirty source 차단

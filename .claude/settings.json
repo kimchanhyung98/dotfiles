@@ -39,53 +39,13 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "^Bash$",
+        "matcher": "^(Bash|Edit|MultiEdit|Write|NotebookEdit|apply_patch)$",
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.hooks/block_git_origin_push.sh\"",
+            "command": "bash \"${CLAUDE_PROJECT_DIR}/.hooks/pre_tool_use.sh\"",
             "timeout": 10,
-            "statusMessage": "Checking git push origin"
-          },
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.hooks/block_global_system_commands.sh\"",
-            "timeout": 10,
-            "statusMessage": "Checking global/system command"
-          },
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.hooks/block_global_package_install.sh\"",
-            "timeout": 10,
-            "statusMessage": "Checking global package install"
-          },
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.hooks/block_pipe_to_shell.sh\"",
-            "timeout": 10,
-            "statusMessage": "Checking pipe-to-shell"
-          }
-        ]
-      },
-      {
-        "matcher": "^(Edit|MultiEdit|Write|apply_patch)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.hooks/block_dependency_folder_edits.sh\"",
-            "timeout": 10,
-            "statusMessage": "Checking dependency folder edit"
-          }
-        ]
-      },
-      {
-        "matcher": "^(Edit|MultiEdit|Write|NotebookEdit|apply_patch)$",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$(git rev-parse --show-toplevel)/.hooks/block_parent_directory_writes.sh\"",
-            "timeout": 10,
-            "statusMessage": "Checking parent directory write"
+            "statusMessage": "Checking command or file path"
           }
         ]
       }
