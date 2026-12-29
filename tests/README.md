@@ -108,6 +108,7 @@ macOS suite는 임시 HOME에서 다음을 확인한다.
 - managed template 렌더링과 apply dry-run
 - AI 도구 설정 렌더 결과와 Codex 템플릿·배포 파일의 일치
 - cmux, Rectangle, Stats와 Brewfile 관련 설정
+- 최소 PATH에서 AI 도구 탐색과 Claude의 CodeGraph MCP 등록
 - Homebrew의 전체 Brewfile 동기화, 기존 xcodes 보존과 설치·검사 실패 처리
 - egasu 최초 설치와 실패 시 재시도, 기존 앱과 업데이트 설정 보존
 - Cloudflare CLI 1회 설치, `cf` 누락 시 재설치와 다른 `cf` 명령 충돌 경고
@@ -149,6 +150,7 @@ non-root image를 만들고 같은 검사를 container에서 실행한다.
 - actual `chezmoi apply` 후 스크립트·외부 아카이브를 제외한 관리 파일의 `chezmoi verify`
 - macOS 전용 target 제외
 - login shell, timezone과 기본 editor 설정
+- CodeGraph 설치 실패 후 재실행과 사용자 경로 설치
 - Zsh 설정과 공통 skills topology
 - 렌더된 공통·Linux script의 Bash 문법·ShellCheck
 
