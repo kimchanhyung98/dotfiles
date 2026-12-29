@@ -8,31 +8,20 @@ upstream="${XDG_CACHE_HOME:-$HOME/.cache}/ruler/upstream"
 export PATH="$HOME/.local/bin:$PATH"
 
 mkdir -p "$upstream" "$destination"
-staging=$(mktemp -d)
+staging=$(mktemp -d "$HOME/.ruler/.sync.XXXXXX")
 trap 'rm -rf "$staging"' EXIT
 sources=$(yq -o=json -I=0 '.[]' "$scripts/skills.yaml")
 while IFS= read -r source; do
     id=$(yq -er '.id' <<< "$source")
     url=$(yq -er '.url' <<< "$source")
-    commit=$(yq -r '.commit // ""' <<< "$source")
+    branch=$(yq -er '.branch' <<< "$source")
     clone="$upstream/$id"
 
-    if [[ -n $commit && ! $commit =~ ^[0-9a-f]{40}$ ]]; then
-        echo "[skills-sync][error] invalid commit for $id: $commit" >&2
-        exit 1
-    fi
+    git check-ref-format "refs/heads/$branch"
     git init --quiet --bare "$clone.git"
-    if [[ -n $commit ]]; then
-        # 고정 커밋이 이미 캐시에 있으면 원격에 접속하지 않는다.
-        if ! git --git-dir="$clone.git" cat-file -e "$commit^{commit}" 2>/dev/null; then
-            git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "$commit"
-        fi
-    else
-        branch=$(yq -er '.branch' <<< "$source")
-        # 이번에 가져온 브랜치 끝 커밋만 배포해 원격에서 철회한 커밋이 남지 않게 한다.
-        git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "refs/heads/$branch"
-        commit=$(git --git-dir="$clone.git" rev-parse --verify 'FETCH_HEAD^{commit}')
-    fi
+    # 원격 브랜치가 되돌아가도 이번에 가져온 내용만 사용한다.
+    git --git-dir="$clone.git" fetch --no-tags --depth 1 "$url" "refs/heads/$branch"
+    commit=$(git --git-dir="$clone.git" rev-parse --verify 'FETCH_HEAD^{commit}')
 
     entries=$(yq -r '.skills[] | [.name, .path] | @tsv' <<< "$source")
     while IFS=$'\t' read -r name source_path; do
@@ -81,16 +70,10 @@ while IFS= read -r source; do
             exit 1
         fi
 
-        skill_dir="$destination/$name"
-        # 목록의 외부 스킬만 교체하고 나머지 사용자 스킬은 보존합니다.
-        rm -rf "${destination:?}/${name:?}"
-        mkdir -p "$destination/$name"
-        cp -Rp "$source_dir/." "$destination/$name/"
-
         for override in "$overrides/$name"/*.replace "$overrides/$name"/*.prefix "$overrides/$name"/*.append; do
             [[ -f $override ]] || continue
             filename=${override##*/}
-            target="$skill_dir/${filename%.*}"
+            target="$source_dir/${filename%.*}"
             if [[ -L $target ]]; then
                 echo "[skills-sync][error] override target is a symlink: $target" >&2
                 exit 1
@@ -111,6 +94,15 @@ while IFS= read -r source; do
             fi
         done
     done <<< "$entries"
+done <<< "$sources"
+
+# 모든 원격과 교체 파일을 검증한 후에만 ~/.skills가 가리키는 원본을 바꾼다.
+while IFS= read -r source; do
+    names=$(yq -er '.skills[].name' <<< "$source")
+    while IFS= read -r name; do
+        rm -rf "${destination:?}/${name:?}"
+        mv "$staging/$name" "$destination/$name"
+    done <<< "$names"
 
     setup=$(yq -r '.setup // ""' <<< "$source")
     if [[ -n $setup ]]; then
