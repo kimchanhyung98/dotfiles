@@ -53,6 +53,7 @@ omp의 이력과 세션을 다른 사용자가 읽지 못하도록 `~/.omp/agent
 Codex CLI는 `cli_auth_credentials_store = "file"`로 인증 정보를 파일에 저장하며 저장소에서 인증 정보 자체는 관리하지 않는다.
 Codex 홈 설정을 갱신할 때 기존 프로젝트별 `trust_level` 값인 `trusted`와 `untrusted`를 유지한다.
 현재 기기의 `hooks.state`에서 SHA-256 형식의 `trusted_hash`를 유지하고 `enabled` 값이 있으면 함께 유지한다.
+기기의 `tui.screen_reader_detection_done`은 불리언 값만 유지한다.
 새 기기에 신뢰 기록을 복사하지 않으며, 훅 정의가 바뀌면 Codex에서 다시 승인해야 한다.
 설정이 심볼릭 링크이면 대상 파일에서 신뢰 기록을 읽고 링크만 일반 파일로 교체한다.
 링크 대상이 없거나 일반 파일이 아니면 링크를 그대로 두고 적용을 중단한다.
