@@ -883,6 +883,10 @@ memories = true
 
 ################################################################################
 
+[marketplaces.diagram-design]
+source_type = "git"
+source = "https://github.com/cathrynlavery/diagram-design.git"
+
 [plugins."github@openai-curated"]
 enabled = true
 
@@ -890,6 +894,9 @@ enabled = true
 enabled = true
 
 [plugins."build-web-apps@openai-curated"]
+enabled = true
+
+[plugins."diagram-design@diagram-design"]
 enabled = true
 
 # [plugins."game-studio@openai-curated-remote"]

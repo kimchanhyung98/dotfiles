@@ -25,9 +25,9 @@ Ruler의 MCP 전파는 비활성화돼 있다.
 
 Claude는 설정 파일의 `enabledPlugins`와 marketplace 선언을 사용한다.
 활성 항목에는 코드 검토, 단순화, PR 검토, 보안 안내, 문서 조회, 브라우저 작업, 도식 작성과 Codex 연결이 포함된다.
-정확한 활성·비활성 목록은 [Claude 설정](../../home/dot_claude/settings.json.tmpl)을 따른다.
+[홈 설정](../../home/dot_claude/settings.json.tmpl)에서 활성화한 `code-simplifier`, `context7`, `vercel`은 [이 프로젝트](../../.claude/settings.json)에서만 비활성화한다.
 
-Codex는 홈 설정의 `[plugins]`와 `[marketplaces]`에 확장을 선언한다.
+Codex는 프로젝트와 홈 설정의 `[plugins]`와 `[marketplaces]`에 확장을 선언한다.
 설정에 이름이 있다는 사실과 플러그인이 실제 설치·인증되어 작업에 성공한다는 사실은 구분한다.
 
 ## 작업 파일과 문서 지원

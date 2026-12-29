@@ -57,11 +57,12 @@
     "claude-code-setup@claude-plugins-official": false,
     "claude-md-management@claude-plugins-official": false,
     "code-review@claude-plugins-official": true,
-    "code-simplifier@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": false,
     "codex@openai-codex": true,
     "commit-commands@claude-plugins-official": false,
-    "context7@claude-plugins-official": true,
+    "context7@claude-plugins-official": false,
     "csharp-lsp@claude-plugins-official": false,
+    "diagram-design@diagram-design": true,
     "explanatory-output-style@claude-plugins-official": false,
     "feature-dev@claude-plugins-official": false,
     "firecrawl@claude-plugins-official": false,
@@ -88,10 +89,17 @@
     "serena@claude-plugins-official": false,
     "skill-creator@claude-plugins-official": false,
     "supabase@claude-plugins-official": false,
+    "swift-lsp@claude-plugins-official": false,
     "typescript-lsp@claude-plugins-official": false,
-    "vercel@claude-plugins-official": true
+    "vercel@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
+    "diagram-design": {
+      "source": {
+        "source": "github",
+        "repo": "cathrynlavery/diagram-design"
+      }
+    },
     "openai-codex": {
       "source": {
         "source": "github",
@@ -109,5 +117,6 @@
     "\nWelcome! Run 'make init' on first launch."
   ],
   "autoUpdatesChannel": "latest",
-  "skipDangerousModePermissionPrompt": true
+  "skipDangerousModePermissionPrompt": true,
+  "disableRemoteControl": true
 }

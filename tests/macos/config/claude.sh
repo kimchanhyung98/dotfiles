@@ -21,3 +21,9 @@ jq -e '
     | index("Edit(../**)") != null
       and index("Write(../**)") == null
 ' "$rendered" >/dev/null
+
+for plugin in context7 code-simplifier vercel; do
+    key="$plugin@claude-plugins-official"
+    jq -e --arg key "$key" '.enabledPlugins[$key] == true' "$rendered" >/dev/null
+    jq -e --arg key "$key" '.enabledPlugins[$key] == false' "$repo_dir/.claude/settings.json" >/dev/null
+done
