@@ -17,7 +17,8 @@ check_command() {
     local cmd=$1
     local push='^git( (-[cC] [^ ]+|--[^ ]+))* push( |$)'
     local preview=' (--dry-run|--help|-h)( |$)'
-    local node='^(npm|pnpm|yarn) ((-g|--global) )?(install|i|add) '
+    local prefix="--prefix[ =](\"[^\"]*\"|'[^']*'|[^ ]+)"
+    local node="^(npm|pnpm|yarn) (($prefix|-[^ ]+) )*(install|instal|i|add)( |$)"
     local pip='^((python3?|py) -m )?pip3? install '
     local install='^((cargo|brew|gem|go|pipx|uv tool) install|yarn global add)( |$)'
     local privileged='^(sudo|doas|su|dd|mkfs([.][^ ]*)?|diskutil erase)( |$)'
@@ -94,7 +95,10 @@ input=$(jq -r --arg cwd "$PWD" '
     (.tool_input |
         if $tool == "Bash" then
             .command
-            | gsub("(?<q>\u0027[^\u0027]*\u0027|\"(?:[^\"\\\\]|\\\\.)*\")"; .q | gsub("[;&|>\n]"; " "))
+            | gsub("(?<q>\u0027[^\u0027]*\u0027|\"(?:[^\"\\\\]|\\\\.)*\")|(?:^|[ \t])#[^\n]*";
+                   (.q // "") | gsub("[;&|>\n]"; " "))
+            | gsub("\\\\\n"; "")
+            | gsub("\\|[ \t\n]+"; "|")
             | gsub("[ \t]{2,}|\t"; " ")
             | splits("[;&\n]+|\\|\\|")
             | sub("^ "; "")
