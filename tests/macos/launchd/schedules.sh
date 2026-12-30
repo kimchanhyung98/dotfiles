@@ -23,8 +23,20 @@ render_plist_json() {
 
 tokscale_json="$(render_plist_json \
     "$repo_dir/home/Library/LaunchAgents/ai.tokscale.submit.plist.tmpl" tokscale)"
-dotfiles_json="$(render_plist_json \
-    "$repo_dir/home/Library/LaunchAgents/dev.dotfiles.update.plist.tmpl" dotfiles)"
+dotfiles_plist="$repo_dir/home/Library/LaunchAgents/dev.dotfiles.update.plist.tmpl"
+dotfiles_registrar="$repo_dir/home/.chezmoiscripts/darwin/run_onchange_after_08-dotfiles-update-launchd.sh.tmpl"
+data_home="$test_home/data & files"
+state_home="$test_home/state & logs"
+dotfiles_json="$(XDG_DATA_HOME="$data_home" XDG_STATE_HOME="$state_home" render_plist_json "$dotfiles_plist" dotfiles)"
+jq -e --arg data "$data_home" --arg state "$state_home" '
+    .EnvironmentVariables | .XDG_DATA_HOME == $data and .XDG_STATE_HOME == $state
+' "$dotfiles_json" >/dev/null
+
+# 경로만 바뀌어도 chezmoi가 등록 스크립트를 다시 실행해야 한다.
+default="$(XDG_DATA_HOME="" run_chezmoi "$test_home" execute-template < "$dotfiles_registrar")"
+custom="$(XDG_DATA_HOME="$data_home" run_chezmoi "$test_home" execute-template < "$dotfiles_registrar")"
+test "$default" != "$custom"
+
 tokscale_submit="$test_home/tokscale-submit.sh"
 run_chezmoi "$test_home" execute-template \
     < "$repo_dir/home/dot_config/tokscale/executable_submit.sh.tmpl" \
@@ -80,7 +92,7 @@ jq -e '
 
 for source_file in \
     "$repo_dir/home/.chezmoiscripts/darwin/run_onchange_after_07-tokscale-launchd.sh.tmpl" \
-    "$repo_dir/home/.chezmoiscripts/darwin/run_onchange_after_08-dotfiles-update-launchd.sh.tmpl"; do
+    "$dotfiles_registrar"; do
     rendered="$test_home/$(basename "$source_file" .tmpl)"
     run_chezmoi "$test_home" execute-template < "$source_file" > "$rendered"
     bash -n "$rendered"

@@ -43,7 +43,7 @@ make check
 - Husky 커밋 제목과 브랜치 이름 검증, 보호 훅의 허용·차단 예시
 - ShellCheck가 설치된 경우 severity error 검사
 - 홈 Codex·omp 설정 렌더링과 배포 결과
-- 반복 가능한 dotfiles update와 dirty source 차단
+- 배포용 클론 동기화와 개발 저장소·워크트리 보호
 - 도구·스킬·예약 작업과 최근 갱신 결과 진단
 - 실제 chezmoi로 반복 스크립트 적용 후 검증 성공과 관리 파일 불일치 감지
 - 최초 설치·반복 업데이트의 로그, 터미널 입력, 실패 종료 코드 보존
@@ -118,7 +118,7 @@ macOS suite는 임시 HOME에서 다음을 확인한다.
 - 원격 변경 없는 반복 업데이트에서 macOS 설정 복원, 배경화면 지정과 관련 프로세스 재시작
 - Orca 플러그인의 누락 설치, 기존 상태 보존, 앱 연결과 승인·오류 처리
 - Orca 상태 훅 등록·보존과 비슷한 이름의 훅 파일 제외
-- tokscale 매월 1·4·7·10·13·16·19·22·25·28일 14시 및 dotfiles 매월 1·16일 12시 launchd 계약
+- 사용량 제출·설정 갱신 일정과 XDG 경로 전달
 - 예약 업데이트 종료 후 LaunchAgent 재등록, 실패 기록과 임시 작업 정리
 - state/cache gate가 없는 예약 작업과 tokscale submit wrapper
 - project bootstrap과 Doppler 실패가 dotfiles 실패로 전이되지 않는 계약

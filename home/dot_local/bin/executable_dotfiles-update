@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Fetch, apply, and verify dotfiles when invoked by its calendar schedule.
+# Reset the source to its upstream, then apply and verify dotfiles.
 
 set -euo pipefail
 
@@ -23,6 +23,10 @@ rm "$log_pipe"
 
 finish_log() {
     local exit_code=$?
+    if [ "$exit_code" -ne 0 ] && command -v terminal-notifier >/dev/null 2>&1; then
+        terminal-notifier -title 'dotfiles-update 실패' -message "종료 코드 $exit_code · $log_file" </dev/null ||
+            echo "[dotfiles-update][warning] could not send notification" >&2
+    fi
     printf '[dotfiles-update][end] %s exit_code=%s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$exit_code"
     exec 1>&5 2>&6 5>&- 6>&-
     wait "$log_pid" || true
@@ -39,16 +43,107 @@ if ! command -v chezmoi >/dev/null 2>&1; then
     exit 1
 fi
 
+if [[ -n ${GIT_DIR:-}${GIT_WORK_TREE:-}${GIT_INDEX_FILE:-}${GIT_COMMON_DIR:-} ]]; then
+    echo "[dotfiles-update][error] refusing Git repository overrides" >&2
+    exit 1
+fi
 source_path="$(chezmoi source-path)"
-source_root="$(git -C "$source_path" rev-parse --show-toplevel 2>/dev/null || true)"
-if [ -n "$source_root" ] && [ -n "$(git -C "$source_root" status --porcelain)" ]; then
-    echo "[dotfiles-update][error] source repository has local changes: $source_root" >&2
-    echo "[dotfiles-update][error] commit, stash, or discard them before automatic update" >&2
+if ! source_root="$(git -C "$source_path" rev-parse --show-toplevel 2>/dev/null)"; then
+    echo "[dotfiles-update][error] source is not a Git repository: $source_path" >&2
+    exit 1
+fi
+# 개발 저장소와 연결된 작업 트리는 강제 초기화하지 않는다.
+deployment="${XDG_DATA_HOME:-$HOME/.local/share}/chezmoi"
+if [[ -L $deployment || ! $source_root -ef $deployment || ! -d $source_root/.git || -L $source_root/.git ]]; then
+    echo "[dotfiles-update][error] not the deployment clone: $source_root (requires a standalone clone at $deployment)" >&2
+    exit 1
+fi
+# Git이 찾아낸 상위 저장소의 다른 작업까지 초기화하지 않는다.
+if [[ ! $source_path -ef $source_root ]] &&
+    [[ ! -f $source_root/.chezmoiroot || ! $source_path -ef "$source_root/$(< "$source_root/.chezmoiroot")" ]]; then
+    echo "[dotfiles-update][error] source path does not match the repository root or .chezmoiroot: $source_path" >&2
     exit 1
 fi
 
-echo "[dotfiles-update] fetching and applying source updates"
-chezmoi update --no-tty --force
+# rebase 중에는 HEAD가 분리돼 있으므로 시작한 브랜치의 원격을 먼저 확인한다.
+git_dir="$(git -C "$source_root" rev-parse --absolute-git-dir)"
+rebase_dir=""
+for dir in "$git_dir/rebase-merge" "$git_dir/rebase-apply"; do
+    if [ -d "$dir" ]; then
+        rebase_dir="$dir"
+        break
+    fi
+done
+if [ -n "$rebase_dir" ]; then
+    branch="$(cat "$rebase_dir/head-name")"
+else
+    branch="$(git -C "$source_root" rev-parse --symbolic-full-name HEAD)"
+fi
+tracking="$(git -C "$source_root" for-each-ref --format='%(upstream:remotename) %(upstream)' "$branch")"
+read -r remote upstream <<< "$tracking"
+if [[ $branch != refs/heads/* || -z $remote || $remote == . || $upstream != refs/remotes/* ]]; then
+    echo "[dotfiles-update][error] source branch has no upstream: $source_root" >&2
+    exit 1
+fi
+
+changes="$(git -C "$source_root" status --porcelain --untracked-files=all)"
+# reset --hard는 원격이 새로 추적하는 경로의 Git 제외 파일도 덮어쓸 수 있다.
+ignored="$(git -C "$source_path" ls-files --others --ignored --exclude-standard --directory -- .)"
+if [ -n "$ignored" ]; then
+    printf '[dotfiles-update][error] ignored paths in chezmoi source %s\n%s\n' "$source_path" "$ignored" >&2
+    exit 1
+fi
+echo "[dotfiles-update] fetching ${upstream#refs/remotes/}"
+git -C "$source_root" fetch --prune -- "$remote"
+if ! target="$(git -C "$source_root" rev-parse --verify --quiet "$upstream^{commit}")"; then
+    echo "[dotfiles-update][error] upstream branch not found: ${upstream#refs/remotes/}" >&2
+    exit 1
+fi
+
+# 배포용 클론을 바꾸기 전에 새 버전 요구사항만 설치된 chezmoi로 검사한다.
+(
+    version_dir="$(mktemp -d)"
+    trap 'rm -rf "$version_dir"' EXIT
+    git -C "$source_root" show "$target:.chezmoiversion" > "$version_dir/.chezmoiversion"
+    if ! chezmoi --source "$version_dir" managed >/dev/null; then
+        echo "[dotfiles-update][error] check .chezmoiversion and run 'chezmoi upgrade' if needed before retrying" >&2
+        exit 1
+    fi
+)
+
+if [ -n "$rebase_dir" ]; then
+    echo "[dotfiles-update][warning] aborting interrupted rebase: $source_root" >&2
+    if [ -n "$changes" ]; then
+        printf '%s\n' "$changes" >&2
+    fi
+    git -C "$source_root" rebase --abort
+    changes="$(git -C "$source_root" status --porcelain --untracked-files=all)"
+fi
+previous_head="$(git -C "$source_root" rev-parse --verify HEAD)"
+commits="$(git -C "$source_root" log --oneline "$target..$previous_head")"
+if [ -n "$changes$commits" ]; then
+    # 버린 커밋은 reflog가 만료되기 전까지 이전 HEAD로 찾을 수 있다.
+    # 커밋하지 않은 수정과 새 파일은 목록만 남고 복구할 수 없다.
+    echo "[dotfiles-update][warning] local source changes before reset; previous HEAD $previous_head" >&2
+    printf '%s\n' "$commits" "$changes" | sed '/^$/d' >&2
+fi
+git -C "$source_root" reset --quiet --hard "$target"
+git -C "$source_root" clean -fd
+
+# Git 제외 파일과 중첩 저장소도 chezmoi의 배포 대상이 될 수 있다.
+updated_source="$(chezmoi source-path)"
+if [[ ! $updated_source -ef $source_path ]]; then
+    echo "[dotfiles-update][error] source path changed after reset: $updated_source" >&2
+    exit 1
+fi
+remaining="$(git -C "$source_path" ls-files --others --directory -- .)"
+if [ -n "$remaining" ]; then
+    printf '[dotfiles-update][error] untracked paths in chezmoi source %s\n%s\n' "$source_path" "$remaining" >&2
+    exit 1
+fi
+
+echo "[dotfiles-update] applying source"
+chezmoi apply --no-tty --force
 
 echo "[dotfiles-update] verifying managed targets"
 # 매번 실행하는 스크립트는 상태 비교에서 제외, 파일 불일치는 계속 검사

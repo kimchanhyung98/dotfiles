@@ -2,6 +2,8 @@
 
 Chanhyung's dotfiles, managed with [`chezmoi`](https://www.chezmoi.io/).
 
+On macOS, [scheduled updates](docs/operations/updates.md) discard local changes in the deployment clone and overwrite managed files.
+
 Install them with:
 
 ```console
