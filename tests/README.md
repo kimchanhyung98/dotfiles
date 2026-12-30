@@ -46,7 +46,7 @@ make check
 - 반복 가능한 dotfiles update와 dirty source 차단
 - 실제 chezmoi로 반복 스크립트 적용 후 검증 성공과 관리 파일 불일치 감지
 - 최초 설치·반복 업데이트의 로그, 터미널 입력, 실패 종료 코드 보존
-- GitHub project bootstrap과 Doppler `.env` fixture
+- GitHub 프로젝트 복제와 Doppler `.env` 생성·보존
 - 구 공용 스킬 경로·도구별 링크 제거, 링크 대상·도구별 실제 디렉토리 보존과 재실행
 - 홈 Ruler 설정과 임시 샘플 지침·스킬을 사용한 실제 CLI 배포, 수동 Git 제외 규칙 보존, 3개 출력 경로의 재적용·제거와 동명 사용자 스킬 보존
 - 로컬 Git 원격으로 YAML 스킬의 최초 설치·브랜치 갱신과 실행 권한 보존 확인

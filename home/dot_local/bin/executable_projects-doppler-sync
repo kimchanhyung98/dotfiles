@@ -15,60 +15,113 @@ if [ ! -d "$PROJECTS_ROOT" ]; then
     exit 0
 fi
 
-project_dirs=()
+export PATH="$HOME/.local/bin:$PATH"
+# Do not inspect a Git hook's index or worktree instead of the destination.
+git_vars="$(git rev-parse --local-env-vars)"
+while IFS= read -r git_var; do
+    unset "$git_var"
+done <<< "$git_vars"
+
+ensure_login() {
+    if ! command -v doppler >/dev/null 2>&1; then
+        echo "[projects-doppler-sync][error] doppler not found" >&2
+        exit 1
+    fi
+
+    if ! doppler --no-read-env --no-check-version --silent me >/dev/null 2>&1; then
+        if [ ! -t 0 ]; then
+            echo "[projects-doppler-sync][error] interactive terminal required for doppler login" >&2
+            exit 1
+        fi
+        echo "[projects-doppler-sync] Doppler login required"
+        if ! doppler --no-read-env --no-check-version login; then
+            echo "[projects-doppler-sync][error] doppler login failed" >&2
+            exit 1
+        fi
+        if ! doppler --no-read-env --no-check-version --silent me >/dev/null 2>&1; then
+            echo "[projects-doppler-sync][error] doppler login could not be verified" >&2
+            exit 1
+        fi
+    fi
+}
+
+created=0
 preserved=0
+unmatched=0
+unsafe_path=0
+tracked=0
+not_ignored=0
+git_errors=0
+
+is_ignored() {
+    if git -C "$1" check-ignore -q -- "$2"; then
+        return 0
+    elif [ "$?" -eq 1 ]; then
+        not_ignored=$((not_ignored + 1))
+    else
+        git_errors=$((git_errors + 1))
+    fi
+    return 1
+}
+
+can_create_env() {
+    local dir="$1" top indexed
+    if [ -L "$dir" ] || [ -L "$dir/.git" ]; then
+        unsafe_path=$((unsafe_path + 1))
+    elif [ -e "$dir/.env" ] || [ -L "$dir/.env" ]; then
+        preserved=$((preserved + 1))
+    elif ! top="$(git -C "$dir" rev-parse --show-toplevel)"; then
+        git_errors=$((git_errors + 1))
+    elif [ ! "$top" -ef "$dir" ]; then
+        unsafe_path=$((unsafe_path + 1))
+    elif ! indexed="$(git -C "$dir" ls-files -- .env)"; then
+        git_errors=$((git_errors + 1))
+    elif [ -n "$indexed" ]; then
+        tracked=$((tracked + 1))
+    else
+        is_ignored "$dir" .env
+        return
+    fi
+    return 1
+}
+
+logged_in=false
+tmp_file=""
+umask 077
+cleanup_tmp() {
+    if [ -n "$tmp_file" ] && [ ! -L "$project_dir" ]; then
+        rm -f "$tmp_file"
+    fi
+    tmp_file=""
+}
+trap cleanup_tmp EXIT
+
 shopt -s dotglob nullglob
 for project_dir in "$PROJECTS_ROOT"/*; do
     [ -d "$project_dir" ] || continue
     if [ ! -d "$project_dir/.git" ] && [ ! -f "$project_dir/.git" ]; then
         continue
     fi
-    if [ -e "$project_dir/.env" ] || [ -L "$project_dir/.env" ]; then
-        preserved=$((preserved + 1))
-        continue
-    fi
-    project_dirs+=("$project_dir")
-done
-
-if [ "${#project_dirs[@]}" -eq 0 ]; then
-    echo "[projects-doppler-sync] complete (created: 0, preserved: $preserved, unmatched: 0)"
-    exit 0
-fi
-
-export PATH="$HOME/.local/bin:$PATH"
-if ! command -v doppler >/dev/null 2>&1; then
-    echo "[projects-doppler-sync][error] doppler not found" >&2
-    exit 1
-fi
-
-if ! doppler --no-read-env --no-check-version --silent me >/dev/null 2>&1; then
-    if [ ! -t 0 ]; then
-        echo "[projects-doppler-sync][error] interactive terminal required for doppler login" >&2
-        exit 1
-    fi
-    echo "[projects-doppler-sync] Doppler login required"
-    if ! doppler --no-read-env --no-check-version login; then
-        echo "[projects-doppler-sync][error] doppler login failed" >&2
-        exit 1
-    fi
-    if ! doppler --no-read-env --no-check-version --silent me >/dev/null 2>&1; then
-        echo "[projects-doppler-sync][error] doppler login could not be verified" >&2
-        exit 1
-    fi
-fi
-
-created=0
-unmatched=0
-tmp_file=""
-umask 077
-trap 'if [ -n "$tmp_file" ]; then rm -f "$tmp_file"; fi' EXIT
-
-for project_dir in "${project_dirs[@]}"; do
+    can_create_env "$project_dir" || continue
     project_name="${project_dir##*/}"
     env_file="$project_dir/.env"
     tmp_file="$(mktemp "$project_dir/.env.tmp.XXXXXX")"
+    if ! is_ignored "$project_dir" "${tmp_file##*/}"; then
+        cleanup_tmp
+        continue
+    fi
+    if [ "$logged_in" = false ]; then
+        ensure_login
+        logged_in=true
+        if ! can_create_env "$project_dir" || ! is_ignored "$project_dir" "${tmp_file##*/}"; then
+            cleanup_tmp
+            continue
+        fi
+    fi
 
-    if doppler --no-read-env --no-check-version --silent \
+    if [ -L "$tmp_file" ] || [ ! -f "$tmp_file" ]; then
+        unsafe_path=$((unsafe_path + 1))
+    elif doppler --no-read-env --no-check-version --silent \
         secrets download \
         --project "$project_name" \
         --config "$DOPPLER_CONFIG" \
@@ -76,22 +129,25 @@ for project_dir in "${project_dirs[@]}"; do
         --no-fallback \
         --format env >"$tmp_file" 2>/dev/null \
         && [ -s "$tmp_file" ]; then
-        chmod 600 "$tmp_file"
-        mv -n "$tmp_file" "$env_file"
-        if [ -f "$tmp_file" ]; then
-            rm -f "$tmp_file"
-            preserved=$((preserved + 1))
-        else
-            created=$((created + 1))
-            echo "[projects-doppler-sync] created: $project_name/.env"
+        # mv -n alone would move the file inside a newly created directory.
+        if [ -L "$tmp_file" ]; then
+            unsafe_path=$((unsafe_path + 1))
+        elif can_create_env "$project_dir"; then
+            chmod 600 "$tmp_file"
+            mv -n "$tmp_file" "$env_file"
+            if [ -f "$tmp_file" ]; then
+                preserved=$((preserved + 1))
+            else
+                tmp_file=""
+                created=$((created + 1))
+                echo "[projects-doppler-sync] created: $project_name/.env"
+            fi
         fi
-        tmp_file=""
     else
-        rm -f "$tmp_file"
-        tmp_file=""
         unmatched=$((unmatched + 1))
     fi
+    cleanup_tmp
 done
 
 trap - EXIT
-echo "[projects-doppler-sync] complete (created: $created, preserved: $preserved, unmatched: $unmatched)"
+echo "[projects-doppler-sync] complete (created: $created, preserved: $preserved, unmatched: $unmatched, unsafe path: $unsafe_path, tracked: $tracked, not ignored: $not_ignored, Git errors: $git_errors)"
