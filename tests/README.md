@@ -107,7 +107,7 @@ macOS suite는 임시 HOME에서 다음을 확인한다.
 - 최초 chezmoi config의 대화형 필수 입력과 headless 실행 거부
 - managed template 렌더링과 apply dry-run
 - AI 도구 설정 렌더 결과와 Codex 템플릿·배포 파일의 일치
-- cmux, Rectangle, Stats와 Brewfile 관련 설정
+- Ghostty, cmux, Rectangle, Stats와 Brewfile 설정
 - 최소 PATH에서 AI 도구 탐색과 Claude의 CodeGraph MCP 등록
 - Homebrew의 전체 Brewfile 동기화, 기존 xcodes 보존과 설치·검사 실패 처리
 - egasu 최초 설치와 실패 시 재시도, 기존 앱과 업데이트 설정 보존

@@ -9,11 +9,12 @@ source "$tests_root/lib/chezmoi-test.sh"
 test_home="$(mktemp -d)"
 trap 'rm -rf "$test_home"' EXIT
 configure_chezmoi_test_home "$test_home"
-rendered="$test_home/cmux.json"
-run_chezmoi "$test_home" execute-template \
-    < "$repo_dir/home/dot_config/cmux/cmux.json.tmpl" > "$rendered"
 
-jq -e '
+# 기존 바이트 제한을 함께 설정하면 줄 수보다 먼저 잘릴 수 있다.
+ghostty="$(run_chezmoi "$test_home" cat "$test_home/.config/ghostty/config")"
+test "$(grep '^scrollback-limit' <<< "$ghostty")" = 'scrollback-limit-lines = 10000'
+
+run_chezmoi "$test_home" cat "$test_home/.config/cmux/cmux.json" | jq -e '
     type == "object"
     and .schemaVersion == 1
     and .automation.socketControlMode == "allowAll"
@@ -21,4 +22,4 @@ jq -e '
     and .automation.workspaceAutoNaming == true
     and .automation.autoNamingAgent == "claude"
     and .terminal.agentHibernation.enabled == true
-' "$rendered" >/dev/null
+' >/dev/null

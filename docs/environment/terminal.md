@@ -26,7 +26,7 @@ Orca의 프로필 DB와 일반 앱 설정도 관리하지 않는다. 확장 동�
 | 배경 | 불투명도 `0.8`, 블러 `20` |
 | 분할 영역 | 비활성 불투명도 `0.65`, 구분선 `#504945` |
 | 입력·종료 | 붙여넣기 보호와 닫기 확인 활성화 |
-| 셸 | Zsh 통합, `scrollback-limit = 10000` |
+| 셸 | Zsh 통합, `scrollback-limit-lines = 10000` |
 | macOS 키 | Option을 Alt로 전달, 글꼴 두께 보정 |
 
 cmux의 작업 탭과 겹치지 않도록 `window-show-tab-bar = never`를 선언한다.
@@ -67,4 +67,4 @@ Ghostty의 macOS Application Support 설정은 XDG 설정 뒤에 읽혀 값을 �
 ## 구현 근거
 
 - [터미널 표현 원본](../../home/dot_config/ghostty/config.tmpl), [작업 공간 원본](../../home/dot_config/cmux/cmux.json.tmpl)
-- [작업 공간 설정 검사](../../tests/macos/config/cmux.sh)
+- [Ghostty·cmux 설정 검사](../../tests/macos/config/terminal.sh)
