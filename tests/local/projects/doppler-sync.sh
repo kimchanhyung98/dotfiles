@@ -14,7 +14,8 @@ cat > "$HOME/.local/bin/doppler" <<'EOF'
 #!/bin/bash
 set -eu
 case " $* " in
-    *' me '*) echo login >> "$HOME/calls"; exit "${LOGIN_STATUS:-0}" ;;
+    *' me '*) echo me >> "$HOME/auth"; test -f "$HOME/session"; exit ;;
+    *' login '*) echo login >> "$HOME/auth"; touch "$HOME/session"; exit ;;
     *' secrets download '*) while [ "$1" != --project ]; do shift; done ;;
     *) exit 1 ;;
 esac
@@ -48,6 +49,7 @@ rm tracked/.env
 echo '!.env' > visible/.gitignore
 echo '!.env.tmp.*' > temp-visible/.gitignore
 bash "$sync_env" >/dev/null 2>"$root/errors"
+test ! -e "$HOME/auth"
 test ! -e "$HOME/calls"
 
 for project in matched failed empty concurrent redirected changed; do
@@ -55,13 +57,22 @@ for project in matched failed empty concurrent redirected changed; do
 done
 git -C matched -c user.name=Test -c user.email=test@example.com commit --allow-empty -qm initial
 git -C matched worktree add -q --detach "$PROJECTS_ROOT/worktree"
-if LOGIN_STATUS=1 bash "$sync_env" </dev/null 2>"$root/errors"; then exit 1; fi
-test "$(cat "$HOME/calls")" = login
-: > "$HOME/calls"
+if bash "$sync_env" </dev/null 2>"$root/errors"; then exit 1; fi
+test "$(cat "$HOME/auth")" = me
+test ! -e "$HOME/calls"
+: > "$HOME/auth"
 
+# 대화형 터미널에서는 한 번 로그인하고 인증을 다시 확인한다.
+if [ "$(uname -s)" = Darwin ]; then
+    script_args=(-q /dev/null bash "$sync_env")
+else
+    printf -v sync_command 'bash %q' "$sync_env"
+    script_args=(-q -e -c "$sync_command" /dev/null)
+fi
 # 상위 훅의 인덱스가 있어도 각 저장소의 추적 여부를 확인한다.
-GIT_INDEX_FILE="$PWD/matched/.git/index" bash "$sync_env" >"$root/log" 2>"$root/errors"
-printf '%s\n' changed concurrent empty failed login matched redirected worktree | \
+GIT_INDEX_FILE="$PWD/matched/.git/index" script "${script_args[@]}" </dev/null >"$root/log" 2>"$root/errors"
+test "$(cat "$HOME/auth")" = $'me\nlogin\nme'
+printf '%s\n' changed concurrent empty failed matched redirected worktree | \
     diff -u - <(LC_ALL=C sort "$HOME/calls")
 for project in matched worktree; do
     test -n "$(find "$project/.env" -type f -perm 0600)"
