@@ -11,7 +11,10 @@ case "$(uname -m)" in
         arch=arm64
         sha256=89f69310b61b68d1245065a1241d1fc843f7a36cd6103ffd77ad987613bd1b67
         ;;
-    *) echo '[install-packages][error] unsupported yq architecture' >&2; exit 1 ;;
+    *)
+        echo '[install-packages][error] install mikefarah/yq manually on platforms other than amd64 and arm64' >&2
+        exit 1
+        ;;
 esac
 
 mkdir -p "$HOME/.local/bin"

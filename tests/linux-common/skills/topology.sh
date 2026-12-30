@@ -4,7 +4,7 @@ set -euo pipefail
 test -L "$HOME/.skills"
 test "$(readlink -f "$HOME/.skills")" = "$HOME/.ruler/skills"
 for link in .claude/CLAUDE.md .codex/AGENTS.md .copilot/copilot-instructions.md \
-    .kimi-code/AGENTS.md .kiro/steering/AGENTS.md .omp/agent/AGENTS.md; do
+    .gemini/GEMINI.md .kimi-code/AGENTS.md .kiro/steering/AGENTS.md .omp/agent/AGENTS.md; do
     test "$(readlink -f "$HOME/$link")" = "$HOME/AGENTS.md"
 done
 
