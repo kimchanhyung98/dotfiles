@@ -6,6 +6,8 @@ tests_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 # shellcheck source=tests/lib/linux-apply.sh
 source "$tests_root/lib/linux-apply.sh"
 
+# 환경 판정이 누락되면 일반 Ubuntu용 로그인 셸과 시간대 설정까지 실행된다.
+test "${CODESPACES:-false}" = true
 fixture_root="$(mktemp -d)"
 trap 'rm -rf "$fixture_root"' EXIT
 login_shell_before="$(getent passwd "$(id -un)" | cut -d: -f7)"

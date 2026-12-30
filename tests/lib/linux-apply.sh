@@ -2,6 +2,17 @@
 
 set -euo pipefail
 
+# 개별 apply 스크립트가 .profile이나 CLI를 쓰기 전에 실행 경로를 확인한다.
+if [[ -z ${DOTFILES_TEST_ROOT:-} || "$HOME" != "$DOTFILES_TEST_ROOT/home" ||
+      ${DOTFILES_TEST_ALLOW_SYSTEM_CHANGES:-} != true ]]; then
+    echo "[test][error] run Linux apply through tests/run.sh with an isolated home" >&2
+    exit 1
+fi
+if [[ $(uname -s) != Linux || $(id -u) == 0 ]]; then
+    echo "[test][error] Linux apply requires a non-root Linux user" >&2
+    exit 1
+fi
+
 # shellcheck source=tests/lib/chezmoi-test.sh
 source "$(dirname "${BASH_SOURCE[0]}")/chezmoi-test.sh"
 
@@ -12,7 +23,6 @@ linux_apply_dotfiles() {
     local real_ruler
     local apply_log="$fixture_root/chezmoi-apply.log"
 
-    chezmoi_source_dir="${CHEZMOI_TEST_SOURCE_DIR:-$(chezmoi source-path)}"
     configure_chezmoi_test_home "$HOME"
 
     mkdir -p "$fake_bin" "$HOME/.local/bin"

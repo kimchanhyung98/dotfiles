@@ -2,9 +2,9 @@
 
 기능과 설계는 [프로젝트 문서](../docs/README.md), 개발 준비는 [구조와 개발 환경](../docs/development/architecture.md)을 따른다.
 
-테스트는 빠른 공통 검사와 플랫폼별 통합 검사로 나눈다. 실행 환경과 Docker
-준비는 `Makefile`이 담당하고, `tests/run.sh`는 지정된 환경의 테스트 파일만
-실행한다.
+테스트는 빠른 공통 검사와 플랫폼별 통합 검사로 나눈다.
+`Makefile`은 실행 환경을 선택하고 macOS에서 Linux 테스트용 컨테이너를 준비한다.
+`tests/run.sh`는 Linux와 Codespaces 검사에 사용할 임시 홈과 XDG 경로를 만들고 종료 시 정리한다.
 
 ## 명령과 실행 경로
 
@@ -14,6 +14,10 @@
 | `make test` | 현재 host에서 실행할 수 있는 전체 플랫폼 검사 |
 | `make test-macos` | macOS 로컬 통합 검사 |
 | `make test-linux` | Linux에서는 로컬, macOS에서는 Ubuntu 26.04 Docker 통합 검사 |
+
+**Linux와 Codespaces에서 로컬로 실행하는 통합 검사는 실제 패키지와 시스템 설정을 바꿀 수 있다.**
+폐기 가능한 호스트에서만 `DOTFILES_TEST_ALLOW_SYSTEM_CHANGES=true make test` 또는 `DOTFILES_TEST_ALLOW_SYSTEM_CHANGES=true make test-linux`를 실행한다.
+macOS의 Docker 검사와 GitHub Actions는 각 테스트 환경 안에서만 시스템 변경을 허용한다.
 
 `make test`의 실행 순서는 현재 환경에 따라 달라진다.
 
@@ -42,6 +46,7 @@ make check
 - 설치기·훅·홈 설정의 셸 문법과 프로젝트 JSON·GitHub YAML 파싱
 - Husky 커밋 제목과 브랜치 이름 검증, 보호 훅의 허용·차단 예시
 - `.chezmoiroot`의 `home` 경로와 Ruler 설치 버전 일치
+- Linux·Codespaces 테스트의 단독 적용 차단과 임시 홈 격리
 - ShellCheck가 있으면 셸 스크립트의 오류 검사
 - 홈 Codex·omp 설정 렌더링과 배포 결과
 - 반복 가능한 dotfiles update와 dirty source 차단
@@ -77,10 +82,9 @@ pre-push hook과 별도 GitHub Actions workflow가 담당한다.
 tests/{environment}/{function}/{name}.sh
 ```
 
-지원 환경은 `local`, `macos`, `linux`, `codespaces`다. `tests/run.sh`는 선택한
-환경의 파일을 경로순으로 각각 새 Bash process에서 실행한다. 모든 결과를 집계한
-뒤 하나라도 실패하면 non-zero로 종료한다. 실패한 테스트는 경로, 행, 종료 상태와
-실패한 명령을 함께 출력한다.
+`tests/run.sh`는 선택한 환경(`local`, `macos`, `linux`, `codespaces`)의 테스트를 경로순으로 각각 새 Bash 프로세스에서 실행한다.
+`linux`와 `codespaces`는 이어서 `tests/linux-common/`의 공통 검사를 실행한다.
+하나라도 실패하면 해당 명령과 위치를 출력하고 전체 검사 후 0이 아닌 상태로 종료한다.
 
 `tests/lib/`는 공통 helper, `tests/fixtures/`는 fixture를 제공하며 직접 실행되는
 테스트 케이스가 아니다. 주 검사 대상은 `home/`의 관리 소스와 배포 결과이며,
@@ -141,9 +145,9 @@ GUI 시작, 공식 카탈로그 다운로드와 플러그인 승인은 이 검�
 make test-linux
 ```
 
-Linux host에서는 현재 checkout의 `home/`에서 만든 임시 테스트 소스로 actual
-apply와 verify를 수행한다. macOS에서는 `tests/linux/Dockerfile`로 Ubuntu 26.04
-non-root image를 만들고 같은 검사를 container에서 실행한다.
+위 명령은 macOS에서 `tests/linux/Dockerfile`로 Ubuntu 26.04 이미지를 만들고 일반 사용자로 실행한다.
+Linux 호스트에서는 현재 checkout의 `home/`을 복사한 임시 소스로 적용과 검증을 수행한다.
+두 환경 모두 `tests/linux/chezmoi/apply.sh`나 `tests/codespaces/chezmoi/apply.sh`를 단독 실행하면 홈에 쓰기 전에 중단한다.
 
 검사 범위:
 
@@ -201,7 +205,8 @@ Ubuntu에서 테스트 스크립트도 ShellCheck로 검사한다.
 | job | 실행 범위 |
 |---|---|
 | macOS | `make check`, `make test-macos` |
-| Ubuntu 26.04 | `make test` 후 `CODESPACES=true make test-linux`로 공통·Linux·Codespaces 검사 |
+| Ubuntu 26.04 | `make test`로 공통·Linux 검사 |
+| Codespaces | 별도 Ubuntu 26.04 러너에서 `CODESPACES=true`로 `make test-linux` 실행 |
 
 Ubuntu job은 runner에서 직접 실행하며 Docker job은 없다. Docker 경로는 macOS의
 `make test-linux`가 담당한다. 브랜치명과 PR 제목 workflow는 별도로 유지한다.

@@ -27,6 +27,9 @@ jobs:
 
   linux:
     runs-on: ubuntu-26.04
+    strategy:
+      matrix:
+        environment: [ubuntu, codespaces]
     steps:
       - uses: actions/checkout@v7
       - name: Install test tools
@@ -41,8 +44,15 @@ jobs:
           sh /tmp/install-chezmoi.sh -b "$HOME/.local/bin"
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Run local and Ubuntu tests
+        if: matrix.environment == 'ubuntu'
+        env:
+          DOTFILES_TEST_ALLOW_SYSTEM_CHANGES: 'true'
         run: |
           find tests -type f -name '*.sh' -exec shellcheck --severity=error {} +
           make test
       - name: Run Codespaces tests
-        run: CODESPACES=true make test-linux
+        if: matrix.environment == 'codespaces'
+        env:
+          DOTFILES_TEST_ALLOW_SYSTEM_CHANGES: 'true'
+          CODESPACES: 'true'
+        run: make test-linux

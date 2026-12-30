@@ -73,9 +73,11 @@ Husky와 프로젝트 지침을 준비하고, 외부 스킬 원본을 가져온 
 설치기와 저장소의 셸 스크립트, Husky 검증기, 프로젝트 훅 설정, GitHub YAML과 Ruler 설치 버전을 확인한다.
 `make test-macos`는 macOS 통합 검사, `make test-linux`는 호스트에 따라 Linux 로컬 또는 Docker 검사를 실행한다.
 `make test`가 현재 플랫폼에 필요한 경로를 묶는다.
+Linux에서 로컬 통합 검사를 실행하면 패키지나 운영체제 설정이 바뀔 수 있다.
+폐기 가능한 테스트 환경에서만 `DOTFILES_TEST_ALLOW_SYSTEM_CHANGES=true make test`를 실행한다.
 
 GitHub Actions는 PR과 `main` push에서 macOS와 Ubuntu 검사를 실행한다.
-Ubuntu job은 runner에서 직접 검사하며 Codespaces 분기도 확인한다.
+Ubuntu와 Codespaces 분기는 서로 다른 Ubuntu 러너에서 실행해 셸·시간대 설정이 다음 검사로 이어지지 않게 한다.
 로컬 Docker 검사, 실제 Codespaces와 실제 데스크톱 앱 확인은 같은 증거가 아니다.
 실행 조건·도구·검증 한계의 상세 기준은 [테스트 실행과 검증 범위](../../tests/README.md)에 둔다.
 

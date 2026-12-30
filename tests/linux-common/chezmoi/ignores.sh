@@ -10,7 +10,10 @@ for target in \
     .config/rectangle/RectangleConfig.json \
     .config/stats/Stats.plist \
     .config/tokscale/submit.sh \
-    Library/LaunchAgents/ai.tokscale.submit.plist; do
+    .local/bin/dotfiles-update \
+    Library/LaunchAgents/ai.tokscale.submit.plist \
+    Library/LaunchAgents/dev.dotfiles.update.plist \
+    Pictures/Wallpapers/tahoe-untitled.png; do
     if grep -Fxq "$target" <<<"$managed"; then
         echo "macOS-only target is managed on Linux: $target" >&2
         exit 1

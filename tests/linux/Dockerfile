@@ -45,15 +45,8 @@ RUN case "$(uname -m)" in x86_64) yq_arch=amd64 ;; aarch64) yq_arch=arm64 ;; esa
     chmod +x "$HOME/.local/bin/yq" && \
     npm install --global --prefix "$HOME/.local" @intellectronica/ruler@0.3.46
 
-RUN mkdir -p "$HOME/.config/chezmoi" && \
-    printf '%s\n' \
-        '[data]' \
-        '    name = "TestUser"' \
-        '    email = "test@example.com"' \
-        '    deviceName = "test-device"' \
-        > "$HOME/.config/chezmoi/chezmoi.toml"
-
-COPY --chown=testuser:testuser home/ /home/testuser/.local/share/chezmoi/
+ENV DOTFILES_TEST_ALLOW_SYSTEM_CHANGES=true
+COPY --chown=testuser:testuser home/ /home/testuser/home/
 COPY --chown=testuser:testuser tests/ /home/testuser/tests/
 
 RUN test ! -e /home/testuser/tests/fixtures/.env.test-fixture
