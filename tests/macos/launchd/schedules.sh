@@ -38,42 +38,39 @@ custom="$(XDG_DATA_HOME="$data_home" run_chezmoi "$test_home" execute-template <
 test "$default" != "$custom"
 
 tokscale_submit="$test_home/tokscale-submit.sh"
-run_chezmoi "$test_home" execute-template \
-    < "$repo_dir/home/dot_config/tokscale/executable_submit.sh.tmpl" \
-    > "$tokscale_submit"
-bash -n "$tokscale_submit"
-grep -Fq 'export TZ="Asia/Seoul"' "$tokscale_submit"
-grep -Fq 'export TOKSCALE_DEVICE_NAME=' "$tokscale_submit"
-grep -Fq 'bunx tokscale@latest whoami' "$tokscale_submit"
-grep -Fq 'bunx tokscale@latest submit' "$tokscale_submit"
-
+run_chezmoi "$test_home" cat "$test_home/.config/tokscale/submit.sh" > "$tokscale_submit"
 mkdir -p "$test_home/.bun/bin" "$test_home/.config/tokscale"
-touch "$test_home/.config/tokscale/credentials.json"
-tokscale_call_log="$test_home/tokscale-calls.log"
 cat > "$test_home/.bun/bin/bunx" <<'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-
-test "${1:-}" = "tokscale@latest"
-case "${2:-}" in
-    whoami)
-        printf 'whoami\n' >> "$TOKSCALE_CALL_LOG"
-        ;;
-    submit)
-        IFS= read -r answer
-        test "$answer" = "n"
-        if IFS= read -r extra; then
-            exit 1
-        fi
-        printf 'submit:%s\n' "$answer" >> "$TOKSCALE_CALL_LOG"
-        ;;
+#!/bin/bash
+set -eu
+test "$TZ" = Asia/Seoul
+test "$TOKSCALE_DEVICE_NAME" = test-device
+echo "$*" >> "$HOME/calls"
+case "$2" in
+    whoami) exit "${WHOAMI_RESULT:-0}" ;;
+    submit) test "$(cat)" = n ;;
     *) exit 1 ;;
 esac
 EOF
 chmod +x "$test_home/.bun/bin/bunx"
-HOME="$test_home" TOKSCALE_CALL_LOG="$tokscale_call_log" bash "$tokscale_submit"
-test "$(sed -n '1p' "$tokscale_call_log")" = "whoami"
-test "$(sed -n '2p' "$tokscale_call_log")" = "submit:n"
+run_submit() {
+    HOME="$test_home" TOKSCALE_API_TOKEN="" bash "$tokscale_submit" </dev/null 2>"$test_home/error"
+}
+
+# 로그인 안내와 실제 인증·제출 명령이 같은 버전을 사용해야 한다.
+if run_submit; then exit 1; fi
+test ! -e "$test_home/calls"
+package="$(grep -Eo 'tokscale@[0-9]+\.[0-9]+\.[0-9]+' "$test_home/error")"
+run_chezmoi "$test_home" execute-template \
+    < "$repo_dir/home/.chezmoiscripts/darwin/run_once_after_99-manual-install.sh.tmpl" |
+    grep -F "bunx $package login" >/dev/null
+
+touch "$test_home/.config/tokscale/credentials.json"
+if WHOAMI_RESULT=1 run_submit; then exit 1; fi
+test "$(cat "$test_home/calls")" = "$package whoami"
+: > "$test_home/calls"
+run_submit
+printf '%s\n' "$package whoami" "$package submit" | diff -u - "$test_home/calls"
 
 jq -e '
     .Label == "ai.tokscale.submit"

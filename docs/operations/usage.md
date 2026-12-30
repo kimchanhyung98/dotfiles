@@ -28,36 +28,22 @@ GitHub 로그인 없이 내려받으며 앱의 서명, 번들 ID와 실행 파�
 
 ## 사용량 제출
 
-제출 작업은 `bunx tokscale@latest`를 사용한다.
-초기 로그인은 사용자가 터미널에서 실행한다.
+최초 로그인과 예약 제출에 같은 버전의 tokscale을 사용한다.
 
 ```sh
-bunx tokscale@latest login
+bunx tokscale@4.28.0 login
 ```
 
-예약 실행의 기본 인증 경로는 `~/.config/tokscale/credentials.json`이다.
-`TOKSCALE_API_TOKEN`도 읽을 수 있지만 대화형 셸에만 설정한 값은 LaunchAgent에 자동 전달되지 않는다.
-기기명은 머신 데이터의 `deviceName`을 `TOKSCALE_DEVICE_NAME`으로 넘긴다.
-
-래퍼는 다음 순서로 동작한다.
-
-1. 인증 파일 또는 환경 변수와 `bunx` 존재를 확인한다.
-2. `whoami`를 비대화형으로 실행해 인증을 확인한다.
-3. `submit`을 실행하며 선택적 GitHub star 요청에 `n`을 한 번 전달한다.
-
-인증 확인이나 제출이 실패하면 종료 코드 1을 반환한다.
-제출 성공 시각을 별도 상태로 저장하지 않는다.
-명령은 실제 외부 제출을 수행하며, 제출 데이터 형식과 집계 방식은 사용 중인 CLI가 결정한다.
+- 예약 작업은 기본적으로 `~/.config/tokscale/credentials.json`으로 인증한다.
+  대화형 셸에만 설정한 `TOKSCALE_API_TOKEN`은 전달되지 않는다.
+- `whoami`로 인증을 확인한 뒤 `deviceName`을 `TOKSCALE_DEVICE_NAME`으로 전달해 제출한다.
+  GitHub 별표 요청은 거절한다.
+- 인증이나 제출에 실패하면 종료 코드 1을 반환한다.
 
 ## 예약과 수동 실행
 
-예약은 매월 1·4·7·10·13·16·19·22·25·28일 14:00이다.
-시간대와 등록 방식은 [갱신과 예약 실행](updates.md)을 따른다.
-래퍼는 로그인 셸을 읽지 않고 Bun·Homebrew 경로와 `TZ=Asia/Seoul`을 직접 지정한다.
-
-설치된 래퍼 `~/.config/tokscale/submit.sh`를 실행하면 같은 인증 확인과 제출을 수행한다.
-이 명령에는 미리 보기 기능이 없다.
-제출 출력은 별도 영구 로그 파일로 저장하지 않으며 설치·갱신 로그와도 분리돼 있다.
+[예약 일정](updates.md)에 따라 매월 1일부터 28일까지 3일 간격으로 14시에 실행한다.
+`~/.config/tokscale/submit.sh`를 직접 실행하면 미리 보기 없이 사용량을 제출한다.
 
 ## 구현 근거
 

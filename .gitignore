@@ -36,6 +36,8 @@ hs_err_pid*
 
 # env
 .env
+.env.tmp.*
+secrets.local.zsh
 .env.bak
 .env.backup
 .env.local

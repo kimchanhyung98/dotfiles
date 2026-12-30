@@ -4,6 +4,7 @@
 {{- $deviceName := get . "deviceName" | default (get . "hostname") | default .chezmoi.hostname }}
 # - 기기명: {{ $deviceName }}
 
+tokscale_package=tokscale@4.28.0
 export TZ="Asia/Seoul"
 # launchd는 로그인 셸 PATH를 상속하지 않으므로 명시한다 (bun/bunx 포함)
 export PATH="$HOME/.bun/bin:{{ .homebrewPrefix }}/bin:/usr/local/bin:/usr/bin:/bin"
@@ -17,7 +18,7 @@ export TOKSCALE_DEVICE_NAME="$DEVICE_NAME"
 # 인증 확인: launchd는 셸 프로필 env를 상속하지 않으므로 credentials.json(= tokscale login)이
 # 예약 실행의 신뢰 인증 경로다. TOKSCALE_API_TOKEN은 수동 실행/plist 주입 시에만 유효.
 if [ ! -f "$HOME/.config/tokscale/credentials.json" ] && [ -z "${TOKSCALE_API_TOKEN:-}" ]; then
-    echo "[tokscale-submit][error] authentication missing; run 'bunx tokscale@latest login'" >&2
+    echo "[tokscale-submit][error] authentication missing; run 'bunx $tokscale_package login'" >&2
     exit 1
 fi
 
@@ -26,13 +27,13 @@ if ! command -v bunx >/dev/null 2>&1; then
     exit 1
 fi
 
-if ! bunx tokscale@latest whoami </dev/null >/dev/null; then
-    echo "[tokscale-submit][error] authentication check failed; refresh with 'bunx tokscale@latest login'" >&2
+if ! bunx "$tokscale_package" whoami </dev/null >/dev/null; then
+    echo "[tokscale-submit][error] authentication check failed; refresh with 'bunx $tokscale_package login'" >&2
     exit 1
 fi
 
 # 거절 응답은 저장되지 않으므로 예약 실행마다 별표 프롬프트에 n을 한 번 전달한다.
-if ! printf 'n\n' | bunx tokscale@latest submit >/dev/null; then
+if ! printf 'n\n' | bunx "$tokscale_package" submit >/dev/null; then
     echo "[tokscale-submit][error] submit failed" >&2
     exit 1
 fi

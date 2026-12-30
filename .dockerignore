@@ -9,6 +9,7 @@
 !tests/**
 **/.env
 **/.env.*
+**/secrets.local.zsh
 **/.aws/**
 **/.azure/**
 **/.docker/config.json

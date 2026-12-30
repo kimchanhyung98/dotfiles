@@ -53,7 +53,7 @@ make check
 - 도구·스킬·예약 작업과 최근 갱신 결과 진단
 - 실제 chezmoi로 반복 스크립트 적용 후 검증 성공과 관리 파일 불일치 감지
 - 최초 설치·반복 업데이트의 로그, 터미널 입력, 실패 종료 코드 보존
-- GitHub project bootstrap과 Doppler `.env` fixture
+- GitHub 프로젝트 복제와 Doppler `.env` 생성·보존
 - 구 공용 스킬 경로·도구별 링크 제거, 링크 대상·도구별 실제 디렉토리 보존과 재실행
 - 홈 Ruler 설정과 임시 샘플 지침·스킬을 사용한 실제 CLI 배포, 수동 Git 제외 규칙 보존, 3개 출력 경로의 재적용·제거와 동명 사용자 스킬 보존
 - 로컬 Git 원격으로 YAML 스킬의 최초 설치·브랜치 갱신과 실행 권한 보존 확인
@@ -113,7 +113,7 @@ macOS suite는 임시 HOME에서 다음을 확인한다.
 - 최초 chezmoi config의 대화형 필수 입력과 headless 실행 거부
 - managed template 렌더링과 apply dry-run
 - AI 도구 설정 렌더 결과와 Codex 템플릿·배포 파일의 일치
-- cmux, Rectangle, Stats와 Brewfile 관련 설정
+- Ghostty, cmux, Rectangle, Stats와 Brewfile 설정
 - 최소 PATH에서 AI 도구 탐색과 Claude의 CodeGraph MCP 등록
 - Homebrew의 전체 Brewfile 동기화, 기존 xcodes 보존과 설치·검사 실패 처리
 - egasu 최초 설치와 실패 시 재시도, 기존 앱과 업데이트 설정 보존
@@ -125,7 +125,7 @@ macOS suite는 임시 HOME에서 다음을 확인한다.
 - Orca 상태 훅 등록·보존과 비슷한 이름의 훅 파일 제외
 - 사용량 제출·설정 갱신 일정과 XDG 경로 전달
 - 예약 업데이트 종료 후 LaunchAgent 재등록, 실패 기록과 임시 작업 정리
-- state/cache gate가 없는 예약 작업과 tokscale submit wrapper
+- tokscale 버전 일치와 인증 실패 시 제출 차단
 - project bootstrap과 Doppler 실패가 dotfiles 실패로 전이되지 않는 계약
 - Ruler 스킬 원본·호환 링크, 한·영 공통 지침 원본의 배포 내용과 영어판 링크 대상
 - Zsh 설정과 렌더된 공통·macOS script의 Bash 문법·ShellCheck

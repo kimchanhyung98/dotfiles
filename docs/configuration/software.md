@@ -63,7 +63,7 @@ omp는 `--binary`로 설치한다.
 | [프로젝트 외부 스킬](../agents/skills.md#원본-목록) | `make init` 또는 프로젝트 동기화 스크립트 실행 |
 | Ruler | 프로젝트 의존성과 홈 설치 모두 `0.3.46` 지정 |
 | egasu | 최초 설치 시 GitHub 최신 정식 릴리스의 DMG를 받고 이후 앱에서 업데이트 |
-| 사용량 제출 CLI | 제출 시 `bunx tokscale@latest` 실행 |
+| [사용량 제출 CLI](../operations/usage.md#사용량-제출) | 로그인과 제출에 동일한 버전 고정 |
 
 외부 아카이브의 `refreshPeriod`는 자체 예약 작업이 아니다.
 스킬의 원본·경로·준비 명령은 [스킬 배포](../agents/skills.md)의 YAML 목록에서 관리한다.
