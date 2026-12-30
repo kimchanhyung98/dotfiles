@@ -65,21 +65,7 @@ test-linux: ## Linux 통합 테스트 실행(macOS에서는 Ubuntu 26.04 Docker 
 					exit 1; \
 				fi; \
 			fi; \
-			test_root="$$(mktemp -d)"; \
-			trap 'rm -rf "$$test_root"' EXIT; \
-			mkdir -p "$$test_root/home/.config/chezmoi"; \
-			printf '%s\n' \
-				"sourceDir = \"$(CURDIR)/home\"" \
-				'' \
-				'[data]' \
-				'    name = "TestUser"' \
-				'    email = "test@example.com"' \
-				'    deviceName = "test-device"' \
-				> "$$test_root/home/.config/chezmoi/chezmoi.toml"; \
-			HOME="$$test_root/home" \
-			XDG_CONFIG_HOME="$$test_root/home/.config" \
-			CHEZMOI_TEST_SOURCE_DIR="$(CURDIR)/home" \
-				bash tests/run.sh "$$test_environment"; \
+			bash tests/run.sh "$$test_environment"; \
 			echo "[test-linux] all local $$test_environment tests passed" \
 			;; \
 		*) \

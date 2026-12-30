@@ -57,7 +57,9 @@ fi
 # 타임존
 # - Asia/Seoul (KST) 시간대 설정
 CURRENT_TIMEZONE=$(readlink -f /etc/localtime 2>/dev/null || true)
-if [ "$CURRENT_TIMEZONE" != "/usr/share/zoneinfo/Asia/Seoul" ]; then
+if [ ! -r /usr/share/zoneinfo/Asia/Seoul ]; then
+    echo "[shell-baseline][warning] Asia/Seoul zoneinfo is unavailable. Check tzdata."
+elif [ "$CURRENT_TIMEZONE" != "/usr/share/zoneinfo/Asia/Seoul" ]; then
     echo "[shell-baseline][timezone] setting Asia/Seoul"
     if [ "$(id -u)" -eq 0 ] || [ ${#run_as_root[@]} -ne 0 ]; then
         "${run_as_root[@]}" timedatectl set-timezone Asia/Seoul 2>/dev/null || \

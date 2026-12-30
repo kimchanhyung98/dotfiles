@@ -2,16 +2,15 @@
 
 set -euo pipefail
 
-source_dir="${CHEZMOI_TEST_SOURCE_DIR:-$HOME/.local/share/chezmoi}"
-while IFS= read -r -d '' script; do
-    rendered="$(mktemp)"
-    trap 'rm -f "$rendered"' EXIT
+scripts="${CHEZMOI_TEST_SOURCE_DIR:-$HOME/.local/share/chezmoi}/.chezmoiscripts"
+rendered="$(mktemp)"
+trap 'rm -f "$rendered"' EXIT
+
+shopt -s nullglob
+templates=("$scripts"/*.sh.tmpl "$scripts"/linux/*.sh.tmpl)
+test "${#templates[@]}" -gt 0
+for script in "${templates[@]}"; do
     chezmoi execute-template < "$script" > "$rendered"
     bash -n "$rendered"
     shellcheck -s bash -S warning "$rendered"
-    rm -f "$rendered"
-    trap - EXIT
-done < <(
-    find "$source_dir/.chezmoiscripts" "$source_dir/.chezmoiscripts/linux" \
-        -maxdepth 1 -type f -name '*.sh.tmpl' -print0
-)
+done

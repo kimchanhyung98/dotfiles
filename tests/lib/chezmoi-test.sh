@@ -21,7 +21,7 @@ cacheDir = "$test_home/.cache/chezmoi"
 
 [data]
     name = "Test User"
-    email = "test@example.com"
+    email = "o'connor@example.invalid"
     deviceName = "test-device"
     hostname = "test-host"
     isAppleSilicon = true

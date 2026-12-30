@@ -4,7 +4,10 @@ set -euo pipefail
 
 test_home="$(mktemp -d)"
 trap 'rm -rf "$test_home"' EXIT
-source_dir="${CHEZMOI_TEST_SOURCE_DIR:-$HOME/.local/share/chezmoi}"
+repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+source_dir="${CHEZMOI_TEST_SOURCE_DIR:-$repo_dir/home}"
+# 각 init이 자신의 임시 홈에 상태와 캐시를 만든다.
+unset XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
 
 HOME="$test_home" \
 XDG_CONFIG_HOME="$test_home/.config" \
