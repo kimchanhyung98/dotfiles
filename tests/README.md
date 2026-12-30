@@ -119,7 +119,7 @@ macOS suite는 임시 HOME에서 다음을 확인한다.
 - Orca 상태 훅 등록·보존과 비슷한 이름의 훅 파일 제외
 - tokscale 매월 1·4·7·10·13·16·19·22·25·28일 14시 및 dotfiles 매월 1·16일 12시 launchd 계약
 - 예약 업데이트 종료 후 LaunchAgent 재등록, 실패 기록과 임시 작업 정리
-- state/cache gate가 없는 예약 작업과 tokscale submit wrapper
+- tokscale 버전 일치와 인증 실패 시 제출 차단
 - project bootstrap과 Doppler 실패가 dotfiles 실패로 전이되지 않는 계약
 - Ruler 스킬 원본·호환 링크, 한·영 공통 지침 원본의 배포 내용과 영어판 링크 대상
 - Zsh 설정과 렌더된 공통·macOS script의 Bash 문법·ShellCheck
