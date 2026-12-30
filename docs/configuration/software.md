@@ -30,7 +30,8 @@ Orca는 `stablyai/orca` tap과 `stablyai/orca/orca` cask를 명시해 같은 이
 
 Ubuntu에서는 apt 목록의 미설치 항목을 찾아 설치한다. 이 단계는 매 적용마다 전체 패키지를 업그레이드하는 작업이 아니다.
 현재 필요한 런타임과 유틸리티의 정확한 목록은 위 원본 파일을 기준으로 한다.
-Linux의 yq 설치는 `mikefarah/yq` 여부를 확인하며 준비가 필요하면 `v4.54.3` 배포본을 사용한다.
+Linux에 `mikefarah/yq`가 없으면 [공통 설치 스크립트](../../home/.chezmoitemplates/install-linux-yq.sh)로 [v4.54.3](https://github.com/mikefarah/yq/releases/tag/v4.54.3)을 설치한다.
+이 스크립트는 Docker와 CI에서도 다운로드한 파일의 SHA-256을 아키텍처별로 확인한 뒤 실행 권한을 부여한다.
 
 Brewfile에서 이름을 지워도 설치된 패키지가 자동 제거되지는 않는다.
 `brew bundle cleanup --file="$(chezmoi source-path)/Brewfile"`은 제거 후보를 확인하는 명령이다.

@@ -154,7 +154,9 @@ Linux 호스트에서는 현재 checkout의 `home/`을 복사한 임시 소스�
 - Ubuntu 26.04와 non-root 실행 조건
 - actual `chezmoi apply` 후 스크립트·외부 아카이브를 제외한 관리 파일의 `chezmoi verify`
 - macOS 전용 target 제외
-- login shell, timezone과 기본 editor 설정
+- 로그인 셸, 시간대 파일의 경로와 읽기 권한, 기본 편집기 설정
+- 작은따옴표를 포함한 이메일로 스크립트 렌더링
+- yq 다운로드 검증 실패 시 기존 실행 파일 보존과 임시 파일 정리
 - CodeGraph 설치 실패 후 재실행과 사용자 경로 설치
 - Zsh 설정과 공통 skills topology
 - 렌더된 공통·Linux script의 Bash 문법·ShellCheck

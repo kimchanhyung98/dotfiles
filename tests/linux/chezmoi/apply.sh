@@ -17,6 +17,7 @@ test -x "$HOME/.local/bin/dotfiles-doctor"
 test "$(grep -Fxc 'export EDITOR="vim"' "$HOME/.profile")" -eq 1
 test "$(grep -Fxc 'export VISUAL="vim"' "$HOME/.profile")" -eq 1
 test "$(getent passwd "$(id -un)" | cut -d: -f7)" = "$(command -v zsh)"
+test -r /etc/localtime
 test "$(readlink -f /etc/localtime)" = "/usr/share/zoneinfo/Asia/Seoul"
 
 # CodeGraph 설치 실패는 경고로 끝나고, 다시 실행하면 사용자 경로에 설치한다.

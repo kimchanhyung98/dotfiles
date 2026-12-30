@@ -55,6 +55,7 @@ packages=(
     npm
     openssh-client
     python3-venv
+    tzdata
     unzip
     vim
     zoxide
@@ -101,18 +102,9 @@ fi
 export PATH="$HOME/.local/bin:$PATH"
 mkdir -p "$HOME/.local/bin"
 if ! command -v yq > /dev/null || ! yq --version | grep -F 'mikefarah/yq' >/dev/null; then
-    case "$(uname -m)" in
-        x86_64) yq_arch=amd64 ;;
-        aarch64 | arm64) yq_arch=arm64 ;;
-        *) echo '[install-packages][error] unsupported yq architecture' >&2; exit 1 ;;
-    esac
-    download=$(mktemp)
-    if ! curl -fsSL "https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_$yq_arch" -o "$download"; then
-        rm -f "$download"
-        exit 1
-    fi
-    chmod +x "$download"
-    mv "$download" "$HOME/.local/bin/yq"
+    bash <<'INSTALL_YQ'
+{{ include ".chezmoitemplates/install-linux-yq.sh" }}
+INSTALL_YQ
 fi
 if ! command -v uv > /dev/null; then
     installer=$(mktemp)

@@ -74,7 +74,7 @@ fi
 # - Ed25519 SSH 키 존재 여부 확인
 if [ ! -f "$SSH_DIR/id_ed25519" ]; then
     echo "[git-baseline][info] No SSH key found. Generate one with:"
-    echo '[git-baseline][manual] ssh-keygen -t ed25519 -C {{ .email | quote }}'
+    echo '[git-baseline][manual] ssh-keygen -t ed25519 -C "$(git config --global user.email)"'
 fi
 
 echo "[git-baseline][done]"
