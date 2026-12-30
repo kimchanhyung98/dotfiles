@@ -38,30 +38,71 @@ check_optional() {
 }
 
 check_version() {
-    local label="$1"
-    local cmd="$2"
-    if command -v "$(echo "$cmd" | awk '{print $1}')" &>/dev/null; then
-        local ver
-        ver=$(eval "$cmd" 2>/dev/null | head -1 || echo "unknown")
-        echo -e "  ${GREEN}✓${NC} $label ($ver)"
-        pass=$((pass + 1))
+    local label="$1" flag="$2" required="${3:-required}" ver reason
+    if ! command -v "$label" &>/dev/null; then
+        reason="not found"
+    elif ! ver=$("$label" "$flag" 2>/dev/null); then
+        reason="version command failed"
+    elif [[ ! $ver =~ [^[:space:]] ]]; then
+        reason="empty version"
     else
-        echo -e "  ${RED}✗${NC} $label"
+        echo -e "  ${GREEN}✓${NC} $label (${ver%%$'\n'*})"
+        pass=$((pass + 1))
+        return
+    fi
+    if [ "$required" = optional ]; then
+        echo -e "  ${YELLOW}○${NC} $label ($reason, optional)"
+    else
+        echo -e "  ${RED}✗${NC} $label ($reason)"
         fail=$((fail + 1))
     fi
 }
 
-check_version_optional() {
-    local label="$1"
-    local cmd="$2"
-    if command -v "$(echo "$cmd" | awk '{print $1}')" &>/dev/null; then
-        local ver
-        ver=$(eval "$cmd" 2>/dev/null | head -1 || echo "unknown")
-        echo -e "  ${GREEN}✓${NC} $label ($ver)"
-        pass=$((pass + 1))
+check_latest_update() {
+    local log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/logs"
+    local file latest="" line
+    local end_pattern='^\[dotfiles-update\]\[end\] [^ ]+ exit_code=([0-9]+)$'
+    # 로그 파일명의 시작 시각 순으로 선택한다.
+    for file in "$log_dir"/update-*.log; do
+        [[ ${file##*/} =~ ^update-[0-9]{8}-[0-9]{6}-[0-9]+\.log$ && -f $file && ! -L $file ]] || continue
+        latest="$file"
+    done
+    if [ -z "$latest" ]; then
+        echo -e "  ${YELLOW}○${NC} Last update (no log yet)"
+    elif ! line=$(tail -n 1 "$latest") || [[ ! $line =~ $end_pattern ]]; then
+        echo -e "  ${RED}✗${NC} Last update (incomplete or unreadable) — ${latest##*/}"
+        fail=$((fail + 1))
     else
-        echo -e "  ${YELLOW}○${NC} $label (optional)"
+        local code="${BASH_REMATCH[1]}"
+        check "Last update (exit_code=$code) — ${latest##*/}" '[ "$code" = 0 ]'
     fi
+}
+
+check_mac_app() {
+    local dir binary
+    for dir in "/Applications/$1.app" "$HOME/Applications/$1.app"; do
+        [ -d "$dir" ] || continue
+        binary=$(plutil -extract CFBundleExecutable raw "$dir/Contents/Info.plist") || continue
+        [[ -n $binary && -f "$dir/Contents/MacOS/$binary" && -x "$dir/Contents/MacOS/$binary" ]] && return 0
+    done
+    return 1
+}
+
+check_skills() {
+    local name dir names
+    if ! names=$(yq -er '.[].skills[].name' "$HOME/.ruler/scripts/skills.yaml") || [ -z "$names" ]; then
+        echo -e "  ${RED}✗${NC} Cannot read managed skills from ~/.ruler/scripts/skills.yaml"
+        fail=$((fail + 1))
+        return
+    fi
+    while IFS= read -r name; do
+        for dir in .ruler .claude .agents .kiro; do
+            if [ ! -f "$HOME/$dir/skills/$name/SKILL.md" ] || [ ! -s "$HOME/$dir/skills/$name/SKILL.md" ]; then
+                echo -e "  ${RED}✗${NC} Missing or empty ~/$dir/skills/$name/SKILL.md"
+                fail=$((fail + 1))
+            fi
+        done
+    done <<< "$names"
 }
 
 check_path() {
@@ -126,23 +167,35 @@ fi
 
 # Shell
 section "Shell"
-check_version "zsh" "zsh --version"
-check_version "git" "git --version"
-check_version "vim" "vim --version"
+check_version zsh --version
+check_version git --version
+check_version vim --version
 check_optional "tmux" "command -v tmux"
 
 # Terminal
 section "Terminal"
-check_optional "ghostty" "command -v ghostty"
+check_optional "ghostty CLI" "command -v ghostty"
+if [ "$OS" = Darwin ]; then
+    check_optional "Ghostty.app executable" "check_mac_app Ghostty"
+    check_optional "cmux.app executable" "check_mac_app cmux"
+    check_optional "cmux CLI" "command -v cmux"
+
+    section "Scheduled Tasks"
+    check "LaunchAgent dev.dotfiles.update" 'launchctl print "gui/$UID/dev.dotfiles.update"'
+    check "LaunchAgent ai.tokscale.submit" 'launchctl print "gui/$UID/ai.tokscale.submit"'
+    check "dotfiles-update executable" '[[ -f "$HOME/.local/bin/dotfiles-update" && -x "$HOME/.local/bin/dotfiles-update" ]]'
+    check "tokscale submit executable" '[[ -f "$HOME/.config/tokscale/submit.sh" && -x "$HOME/.config/tokscale/submit.sh" ]]'
+    check_latest_update
+fi
 
 # Languages
 section "Languages"
-check_version_optional "node" "node --version"
-check_version_optional "python3" "python3 --version"
-check_version_optional "go" "go version"
-check_version_optional "rustc" "rustc --version"
-check_version_optional "php" "php --version"
-check_version_optional "ruby" "ruby --version"
+check_version node --version optional
+check_version python3 --version optional
+check_version go version optional
+check_version rustc --version optional
+check_version php --version optional
+check_version ruby --version optional
 
 # Package Managers
 section "Package Managers"
@@ -178,6 +231,7 @@ check_symlink "Shared skills -> ~/.ruler/skills" "$HOME/.skills" ".ruler/skills"
 check "Claude skills" '[ -d "$HOME/.claude/skills" ]'
 check "Codex skills" '[ -d "$HOME/.agents/skills" ]'
 check "Kiro skills" '[ -d "$HOME/.kiro/skills" ]'
+check_skills
 
 # Agent Instructions
 section "Agent Instructions"
@@ -185,6 +239,7 @@ check_path "Shared instructions" "$HOME/AGENTS.md"
 check_symlink "Claude instructions -> ~/AGENTS.md" "$HOME/.claude/CLAUDE.md" "../AGENTS.md"
 check_symlink "Codex instructions -> ~/AGENTS.md" "$HOME/.codex/AGENTS.md" "../AGENTS.md"
 check_symlink "Copilot instructions -> ~/AGENTS.md" "$HOME/.copilot/copilot-instructions.md" "../AGENTS.md"
+check_symlink "Gemini instructions -> ~/AGENTS.md" "$HOME/.gemini/GEMINI.md" "../AGENTS.md"
 check_symlink "Kimi instructions -> ~/AGENTS.md" "$HOME/.kimi-code/AGENTS.md" "../AGENTS.md"
 check_symlink "Kiro instructions -> ~/AGENTS.md" "$HOME/.kiro/steering/AGENTS.md" "../../AGENTS.md"
 check_symlink "omp instructions -> ~/AGENTS.md" "$HOME/.omp/agent/AGENTS.md" "../../AGENTS.md"

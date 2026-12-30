@@ -5,28 +5,21 @@ macOS에는 로그와 사전 검사를 포함한 갱신 명령을 배포하며, 
 
 ## 수동 갱신
 
-관리 파일의 로컬 변경을 유지해야 한다면 먼저 원본에 반영한다.
-`dotfiles-update`는 홈의 관리 파일을 원본 상태로 강제 적용한다.
-
-macOS에서는 다음 순서로 실행한다.
+**macOS의 `dotfiles-update`는 배포용 클론을 초기화하고 홈의 관리 파일을 덮어쓴다.**
+로컬 수정, 미추적 파일, push하지 않은 커밋은 사라질 수 있으므로 필요한 변경은 먼저 백업한다.
 
 ```sh
 chezmoi diff
 dotfiles-update
 ```
 
-명령은 아래 순서로 처리한다.
-
-1. 현재 chezmoi 소스의 Git 상태를 확인한다. Git이 보고하는 로컬 변경이 있으면 중단한다.
-2. `chezmoi update --no-tty --force`로 원격 변경을 받아 적용한다.
-3. `chezmoi verify --exclude=scripts`로 관리 대상의 일치를 확인한다.
-
-스크립트 실패는 적용 단계에서 처리한다. 검증에서 스크립트를 제외하는 것은 실행 오류를 무시한다는 뜻이 아니다.
-이 명령은 앱이 실행 중 관리 파일에 추가한 로컬 값도 덮어쓸 수 있다.
-계정 인증·세션 전체를 백업하거나 모든 변경을 되돌리는 기능은 없다.
+- `${XDG_DATA_HOME:-$HOME/.local/share}/chezmoi`에 직접 복제한 저장소만 갱신한다.
+- 원격 추적 브랜치와 최소 chezmoi 버전을 확인한 뒤 진행 중인 rebase를 취소하고 원격 상태로 초기화한다.
+- `chezmoi apply --no-tty --force`로 적용한 뒤 `chezmoi verify --exclude=scripts`로 확인한다.
+- 실패하면 [실행 로그](diagnostics.md#실행-로그)를 확인한다.
+  `terminal-notifier`가 있으면 종료 코드와 로그 경로도 알린다.
 
 Linux에서는 `chezmoi diff`, `chezmoi update`, `chezmoi verify --exclude=scripts`를 직접 실행한다.
-이 경로에는 `dotfiles-update`의 사전 Git 검사·강제 적용·실행 로그 래퍼가 없다.
 원격 변경 없이 현재 원본만 적용하려면 `chezmoi apply`를 사용한다.
 
 ## 갱신되는 항목
@@ -51,6 +44,7 @@ Linux에서는 `chezmoi diff`, `chezmoi update`, `chezmoi verify --exclude=scrip
 | 사용량 제출 | `ai.tokscale.submit` | 매월 1·4·7·10·13·16·19·22·25·28일 14:00 |
 
 두 작업은 사용자 GUI 세션의 LaunchAgent로 각각 등록한다.
+예약 갱신은 등록 시 지정한 `XDG_DATA_HOME`과 `XDG_STATE_HOME`을 사용한다.
 `RunAtLoad = false`이므로 등록 자체가 작업 실행을 요청하지는 않는다.
 달력 기준은 시스템 시간대다. 한국 시각 운영은 시스템 시간대가 `Asia/Seoul`인 경우를 기준으로 한다.
 작업에 전달하는 `TZ` 환경 변수만으로 시스템 예약 시간대가 바뀌지는 않는다.

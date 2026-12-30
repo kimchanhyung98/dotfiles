@@ -12,6 +12,12 @@
     <dict>
         <key>PATH</key>
         <string>{{ .chezmoi.homeDir }}/.local/bin:{{ .homebrewPrefix }}/bin:/usr/local/bin:/usr/bin:/bin</string>
+        {{- range $key := list "XDG_DATA_HOME" "XDG_STATE_HOME" }}
+        {{- with env $key }}
+        <key>{{ $key }}</key>
+        <string>{{ . | html }}</string>
+        {{- end }}
+        {{- end }}
         <key>TZ</key>
         <string>Asia/Seoul</string>
     </dict>
