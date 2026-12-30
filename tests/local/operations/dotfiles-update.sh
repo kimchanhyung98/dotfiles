@@ -115,11 +115,13 @@ test -d "$clone/.git/rebase-merge"
 echo resolving > "$clone/home/tracked.txt"
 mv "$origin" "$root/offline"
 run_update 128
+test ! -s "$HOME/calls"
 grep -Fxq resolving "$clone/home/tracked.txt"
 mv "$root/offline" "$origin"
 echo 99.99.99 > "$origin/.chezmoiversion"
 git -C "$origin" commit -qam 'require newer chezmoi'
 run_update 1
+test ! -s "$HOME/calls"
 grep -Fq 'chezmoi upgrade' "$output"
 grep -Fxq resolving "$clone/home/tracked.txt"
 cp "$repo_dir/.chezmoiversion" "$origin/"
