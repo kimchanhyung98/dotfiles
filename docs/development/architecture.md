@@ -70,6 +70,7 @@ Husky와 프로젝트 지침을 준비하고, 외부 스킬 원본을 가져온 
 ## 검증과 CI
 
 `make check`는 공통 정적·격리 검사이며 pre-commit도 같은 명령을 실행한다.
+설치기와 저장소의 셸 스크립트, Husky 검증기, 프로젝트 훅 설정, GitHub YAML과 Ruler 설치 버전을 확인한다.
 `make test-macos`는 macOS 통합 검사, `make test-linux`는 호스트에 따라 Linux 로컬 또는 Docker 검사를 실행한다.
 `make test`가 현재 플랫폼에 필요한 경로를 묶는다.
 

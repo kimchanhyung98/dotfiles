@@ -2,42 +2,41 @@
 
 set -euo pipefail
 
-repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
-source_dir="$repo_dir/home"
+cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 
-list_shell_scripts() {
-    local file
-    while IFS= read -r file; do
-        [ -f "$file" ] || continue
-        case "$file" in
-            *.tmpl) continue ;;
-        esac
-        if head -n 1 "$file" | grep -Eq '^#!.*(ba|z|k)?sh'; then
-            printf '%s\n' "$file"
-        fi
-    done < <(find "$source_dir" -type f | LC_ALL=C sort)
-}
+test "$(<.chezmoiroot)" = home
 
-while IFS= read -r script; do
-    bash -n "$script"
-done < <(list_shell_scripts)
-
-while IFS= read -r zsh_file; do
-    [ -f "$zsh_file" ] || continue
-    zsh -n "$zsh_file"
-done < <(find "$source_dir" -type f -name '*.zsh' | LC_ALL=C sort)
-
-while IFS= read -r json_file; do
-    [ -f "$json_file" ] || continue
-    case "$json_file" in
-        *.json) jq empty "$json_file" ;;
+scripts=(install.sh .husky/commit-msg .husky/pre-commit .husky/pre-push)
+while IFS= read -r -d '' file; do
+    case "$file" in
+        *.tmpl) continue ;;
+        *.sh|*/bin/executable_*) scripts+=("$file") ;;
+        *.zsh) zsh -n "$file" ;;
+        *.json) jq empty "$file" ;;
     esac
-done < <(find "$source_dir" -type f -name '*.json' | LC_ALL=C sort)
+done < <(find home .hooks .ruler/scripts -type f -print0)
 
+for script in "${scripts[@]}"; do
+    bash -n "$script"
+done
 if command -v shellcheck >/dev/null 2>&1; then
-    while IFS= read -r script; do
-        shellcheck --severity=error "$script"
-    done < <(list_shell_scripts)
-else
-    echo "[test][skip] shellcheck not found; skipping shellcheck lint" >&2
+    shellcheck --severity=error "${scripts[@]}"
 fi
+
+for validator in .husky/*.cjs; do
+    node --check "$validator"
+done
+for file in .claude/settings.json .codex/hooks.json .github/mcp.json; do
+    jq -se 'length == 1 and (.[0] | type == "object")' "$file" >/dev/null
+done
+for file in .github/*.{yml,yaml} .github/workflows/*.{yml,yaml}; do
+    [ -f "$file" ] || continue
+    yq -e 'tag == "!!map"' "$file" >/dev/null
+done
+
+# 프로젝트, 홈, Docker의 Ruler 설치 버전을 맞춘다.
+ruler_version="$(jq -er '.devDependencies["@intellectronica/ruler"]' package.json)"
+jq -e --arg version "$ruler_version" '.packages["node_modules/@intellectronica/ruler"].version == $version' package-lock.json >/dev/null
+for file in home/.chezmoiscripts/run_after_06-skills.sh.tmpl tests/linux/Dockerfile; do
+    grep -Eq "@intellectronica/ruler@${ruler_version//./\\.}([[:space:]]|$)" "$file"
+done

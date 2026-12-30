@@ -39,9 +39,10 @@ make check
 
 검사 범위:
 
-- 일반 Bash·Zsh script와 JSON 문법
+- 설치기·훅·홈 설정의 셸 문법과 프로젝트 JSON·GitHub YAML 파싱
 - Husky 커밋 제목과 브랜치 이름 검증, 보호 훅의 허용·차단 예시
-- ShellCheck가 설치된 경우 severity error 검사
+- `.chezmoiroot`의 `home` 경로와 Ruler 설치 버전 일치
+- ShellCheck가 있으면 셸 스크립트의 오류 검사
 - 홈 Codex·omp 설정 렌더링과 배포 결과
 - 반복 가능한 dotfiles update와 dirty source 차단
 - 실제 chezmoi로 반복 스크립트 적용 후 검증 성공과 관리 파일 불일치 감지
@@ -195,6 +196,7 @@ macOS Homebrew cask 설치와 Orca GUI·플러그인 동작은 실제 macOS에�
 
 `.github/workflows/test-dotfiles.yml`은 pull request와 `main` branch push에서
 실행된다.
+Ubuntu에서 테스트 스크립트도 ShellCheck로 검사한다.
 
 | job | 실행 범위 |
 |---|---|
@@ -206,8 +208,7 @@ Ubuntu job은 runner에서 직접 실행하며 Docker job은 없다. Docker 경�
 
 ## 필요한 도구
 
-공통 검사는 Bash, Git, chezmoi, jq, yq, Zsh, `script`, Node.js와 `npm ci --ignore-scripts`로 설치한 Ruler를
-사용하며 ShellCheck가 있으면 추가 검사를 수행한다.
+공통 검사는 Bash, Git, chezmoi, jq, yq, Zsh, `script`, Node.js와 `npm ci --ignore-scripts`로 설치한 Ruler를 사용하며 ShellCheck가 있으면 추가 검사를 수행한다.
 macOS 통합 검사는 이 도구와 ShellCheck, Codex CLI, Kimi CLI,
 macOS 기본 도구인 `expect`, `plutil` 등을 사용한다. Codex와 Kimi CLI는 필수다.
 Antigravity와 Kiro CLI는 설치된 경우에만 해당 CLI 검사를 추가한다. macOS에서 Linux 통합
