@@ -44,6 +44,7 @@ make check
 - ShellCheck가 설치된 경우 severity error 검사
 - 홈 Codex·omp 설정 렌더링과 배포 결과
 - 반복 가능한 dotfiles update와 dirty source 차단
+- 도구·스킬·예약 작업과 최근 갱신 결과 진단
 - 실제 chezmoi로 반복 스크립트 적용 후 검증 성공과 관리 파일 불일치 감지
 - 최초 설치·반복 업데이트의 로그, 터미널 입력, 실패 종료 코드 보존
 - GitHub project bootstrap과 Doppler `.env` fixture
