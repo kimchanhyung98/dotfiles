@@ -121,14 +121,19 @@ for project_dir in "$PROJECTS_ROOT"/*; do
 
     if [ -L "$tmp_file" ] || [ ! -f "$tmp_file" ]; then
         unsafe_path=$((unsafe_path + 1))
-    elif doppler --no-read-env --no-check-version --silent \
+    elif ! doppler --no-read-env --no-check-version --silent \
         secrets download \
         --project "$project_name" \
         --config "$DOPPLER_CONFIG" \
         --no-file \
         --no-fallback \
-        --format env >"$tmp_file" 2>/dev/null \
-        && [ -s "$tmp_file" ]; then
+        --format env >"$tmp_file" 2>/dev/null; then
+        echo "[projects-doppler-sync] download failed: $project_name" >&2
+        unmatched=$((unmatched + 1))
+    elif [ ! -s "$tmp_file" ]; then
+        echo "[projects-doppler-sync] empty config: $project_name" >&2
+        unmatched=$((unmatched + 1))
+    else
         # mv -n alone would move the file inside a newly created directory.
         if [ -L "$tmp_file" ]; then
             unsafe_path=$((unsafe_path + 1))
@@ -143,8 +148,6 @@ for project_dir in "$PROJECTS_ROOT"/*; do
                 echo "[projects-doppler-sync] created: $project_name/.env"
             fi
         fi
-    else
-        unmatched=$((unmatched + 1))
     fi
     cleanup_tmp
 done

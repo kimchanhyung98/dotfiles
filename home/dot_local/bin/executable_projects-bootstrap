@@ -131,6 +131,9 @@ done <<<"$repositories"
 if [ -s "$clone_errors" ]; then
     echo "[projects-bootstrap][warning] some repositories were not cloned:" >&2
     cat "$clone_errors" >&2
+    if [ "$clone_successes" -gt 0 ] && [ "$dry_run" = false ]; then
+        echo "[projects-bootstrap] retry manually: projects-bootstrap '$canonical_name'" >&2
+    fi
 fi
 
 if [ "$clone_attempts" -gt 0 ] && [ "$clone_successes" -eq 0 ]; then

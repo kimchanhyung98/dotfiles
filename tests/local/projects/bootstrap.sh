@@ -79,6 +79,7 @@ test ! -e "$projects/archived"
 test ! -e "$projects/private"
 grep -Fq '[warning] some repositories were not cloned' "$bootstrap_errors"
 grep -Fq 'destination exists but is not a Git repository' "$bootstrap_errors"
+grep -Fq "retry manually: projects-bootstrap 'ExampleUser'" "$bootstrap_errors"
 
 dry_run_projects="$test_root/dry-run-projects"
 dry_run_output="$(
