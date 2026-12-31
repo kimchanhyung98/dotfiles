@@ -16,7 +16,8 @@
 
 macOS 사전 단계는 Xcode Command Line Tools와 Homebrew를 준비한다.
 Apple Silicon에서는 Rosetta 설치도 시도한다.
-Node.js는 Brewfile에서 관리하며 Bun은 별도 설치 스크립트를 사용한다.
+Node.js는 Brewfile에서 관리하며 Bun은 별도로 설치한다.
+예약 제출에 필요한 Bun 설치가 실패하면 적용을 중단하고 다음 적용에서 다시 시도한다.
 Ubuntu의 `bat` 패키지가 `batcat`만 제공하면 `~/.local/bin/bat` 링크를 만든다.
 
 ## 패키지 동기화

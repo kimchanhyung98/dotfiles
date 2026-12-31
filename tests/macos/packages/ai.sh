@@ -9,7 +9,7 @@ source "$tests_root/lib/chezmoi-test.sh"
 test_home="$(mktemp -d)"
 trap 'rm -rf "$test_home"' EXIT
 configure_chezmoi_test_home "$test_home"
-for script in 10-ai-core 11-ai-claude; do
+for script in 05-runtime 10-ai-core 11-ai-claude; do
     run_chezmoi "$test_home" execute-template \
         < "$repo_dir/home/.chezmoiscripts/darwin/run_once_$script.sh.tmpl" > "$test_home/$script"
 done
@@ -19,6 +19,17 @@ brew_bin="$test_home/homebrew/bin"
 user_bin="$test_home/.local/bin"
 mkdir -p "$brew_bin" "$user_bin" "$test_home/.claude/local/bin" "$test_home/system"
 ln -s /usr/bin/grep "$test_home/system/grep"
+ln -s /usr/bin/mktemp "$test_home/system/mktemp"
+ln -s /bin/rm "$test_home/system/rm"
+ln -s /usr/bin/false "$test_home/system/curl"
+if env -i HOME="$test_home" PATH="$test_home/system" /bin/bash "$test_home/05-runtime"; then
+    echo 'Bun download failure must allow a retry' >&2
+    exit 1
+fi
+mkdir -p "$test_home/.bun/bin"
+ln -s /usr/bin/true "$test_home/.bun/bin/bun"
+ln -s bun "$test_home/.bun/bin/bunx"
+env -i HOME="$test_home" PATH="$test_home/system" /bin/bash "$test_home/05-runtime"
 ln -s "$(command -v jq)" "$brew_bin/jq"
 ln -s /usr/bin/false "$brew_bin/npm"
 ln -s /usr/bin/true "$brew_bin/codegraph"
