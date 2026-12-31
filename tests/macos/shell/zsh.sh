@@ -49,6 +49,9 @@ nested_path="$(
         PATH="/usr/bin:/bin:$homebrew_prefix/bin:$test_home/.local/bin" zsh -flc '
             source "$HOME/.config/zsh/20-path.zsh"
             print -r -- "$PATH"
+            path=("$HOME/venv/bin" "${path[@]}")
+            source "$HOME/.config/zsh/20-path.zsh"
+            [[ $path[1] == "$HOME/venv/bin" ]]
         '
 )"
 test "$(cat "$brew_count")" = "1"
