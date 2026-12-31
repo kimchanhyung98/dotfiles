@@ -27,7 +27,7 @@ rm "$log_pipe"
 finish_log() {
     local exit_code=$?
     if [ "$exit_code" -ne 0 ]; then
-        echo "[install][error] Installation failed. Please re-run the script." >&2
+        echo "[install][error] Installation failed. See $log_file" >&2
     fi
     printf '[install][end] %s exit_code=%s\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')" "$exit_code"
     exec 1>&5 2>&6 5>&- 6>&-
