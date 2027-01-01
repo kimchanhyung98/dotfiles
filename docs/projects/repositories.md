@@ -62,7 +62,8 @@ Codespaces에서는 두 단계를 모두 건너뛴다.
 | 공통 제외 | `~/.gitignore_global` |
 
 예약 갱신은 `~/.gitconfig`를 덮어쓴다.
-공통 설정과 겹치지 않는 기기별 설정은 `${XDG_CONFIG_HOME:-$HOME/.config}/git/config`에 둔다.
+공통 설정과 겹치지 않는 기기별 설정은 기본 경로인 `~/.config/git/config`에 둔다.
+대화형 셸에만 지정한 `XDG_CONFIG_HOME`은 예약 갱신에 적용되지 않는다.
 
 macOS 사전 단계와 일반 Ubuntu의 Git 단계는 GitHub SSH host key를 준비한다.
 등록할 키는 스크립트에 지정된 지문과 비교한다. 계정의 개인 SSH 키를 생성하거나 GitHub에 등록하는 작업은 수행하지 않는다.
