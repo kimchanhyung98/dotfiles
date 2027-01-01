@@ -99,7 +99,7 @@ test "${#logs[@]}" -eq 2
 for log_file in "${logs[@]}"; do
     [ "$log_file" != "$success_log" ] || continue
     assert_log "$log_file" "$test_root/failure.log" 37
-    grep -Fq '[install][error] Installation failed.' "$log_file"
+    grep -Fxq "[install][error] Installation failed. See $log_file" "$log_file"
     if grep -Fq 'Dotfiles installation complete!' "$log_file"; then
         echo 'Failed installation was reported as complete' >&2
         exit 1
