@@ -9,7 +9,7 @@ source "$tests_root/lib/chezmoi-test.sh"
 test_home="$(mktemp -d)"
 trap 'rm -rf "$test_home"' EXIT
 configure_chezmoi_test_home "$test_home"
-for script in 05-runtime 10-ai-core 11-ai-claude; do
+for script in 10-ai-core 11-ai-claude; do
     run_chezmoi "$test_home" execute-template \
         < "$repo_dir/home/.chezmoiscripts/darwin/run_once_$script.sh.tmpl" > "$test_home/$script"
 done
@@ -22,14 +22,17 @@ ln -s /usr/bin/grep "$test_home/system/grep"
 ln -s /usr/bin/mktemp "$test_home/system/mktemp"
 ln -s /bin/rm "$test_home/system/rm"
 ln -s /usr/bin/false "$test_home/system/curl"
-if env -i HOME="$test_home" PATH="$test_home/system" /bin/bash "$test_home/05-runtime"; then
-    echo 'Bun download failure must allow a retry' >&2
-    exit 1
-fi
+# 호스트의 /usr/local/bin은 제외하고 대화형 셸에만 Bun을 둔다.
+run_chezmoi "$test_home" execute-template < "$repo_dir/home/.chezmoiscripts/darwin/run_05-runtime.sh.tmpl" |
+    sed 's|:/usr/local/bin:|:|' > "$test_home/runtime"
+ln -s /usr/bin/true "$user_bin/bun"
+ln -s bun "$user_bin/bunx"
+env -i HOME="$test_home" PATH="$user_bin:$test_home/system" /bin/bash "$test_home/runtime" 2>"$test_home/error"
+grep -Fq '[runtime][warning]' "$test_home/error"
 mkdir -p "$test_home/.bun/bin"
-ln -s /usr/bin/true "$test_home/.bun/bin/bun"
-ln -s bun "$test_home/.bun/bin/bunx"
-env -i HOME="$test_home" PATH="$test_home/system" /bin/bash "$test_home/05-runtime"
+mv "$user_bin/bun" "$user_bin/bunx" "$test_home/.bun/bin/"
+env -i HOME="$test_home" PATH="$test_home/system" /bin/bash "$test_home/runtime" 2>"$test_home/error"
+test ! -s "$test_home/error"
 ln -s "$(command -v jq)" "$brew_bin/jq"
 ln -s /usr/bin/false "$brew_bin/npm"
 ln -s /usr/bin/true "$brew_bin/codegraph"
