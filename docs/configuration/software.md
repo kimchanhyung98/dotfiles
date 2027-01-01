@@ -61,7 +61,7 @@ omp는 `--binary`로 설치한다.
 | Oh My Zsh와 두 Zsh 플러그인 | chezmoi가 외부 상태를 읽을 때 `168h` 캐시 기준으로 갱신 |
 | [홈 외부 스킬](../agents/skills.md#원본-목록) | 적용 후 스킬 동기화 또는 수동 `skills-sync` 실행 |
 | [프로젝트 외부 스킬](../agents/skills.md#원본-목록) | `make init` 또는 프로젝트 동기화 스크립트 실행 |
-| Ruler | 프로젝트 의존성과 홈 설치 모두 `0.3.46` 지정 |
+| Ruler | 홈과 Docker에서도 [`package.json`](../../package.json)에 지정한 버전 사용 |
 | egasu | 최초 설치 시 GitHub 최신 정식 릴리스의 DMG를 받고 이후 앱에서 업데이트 |
 | [사용량 제출 CLI](../operations/usage.md#사용량-제출) | 로그인과 제출에 동일한 버전 고정 |
 

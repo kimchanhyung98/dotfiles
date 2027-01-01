@@ -42,7 +42,7 @@ ENV PATH="/home/testuser/.local/bin:${PATH}"
 
 COPY home/.chezmoitemplates/install-linux-yq.sh /tmp/install-linux-yq.sh
 RUN bash /tmp/install-linux-yq.sh && \
-    npm install --global --prefix "$HOME/.local" @intellectronica/ruler@0.3.46
+    npm install --global --prefix "$HOME/.local" @intellectronica/ruler@0.3.47
 
 ENV DOTFILES_TEST_ALLOW_SYSTEM_CHANGES=true
 COPY --chown=testuser:testuser home/ /home/testuser/home/
