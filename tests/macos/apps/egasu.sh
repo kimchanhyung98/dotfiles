@@ -102,6 +102,7 @@ case "$command_name" in
         test "$1" = "import"
         test "$2" = "com.kimchanhyung98.openusage"
         test "$3" = "$EGASU_CONFIG"
+        test "$EGASU_FAILURE" != import || exit 42
         /usr/bin/defaults import "$EGASU_DEFAULTS" "$3"
         ;;
     pkill)
@@ -269,8 +270,11 @@ for _attempt in {1..20}; do
 done
 /usr/bin/pgrep -f "^${test_app//./[.]}/Contents/MacOS/egasu 60$" >/dev/null
 : > "$call_log"
-run_installer > "$test_home/process-run.log" 2>&1
+status=0
+EGASU_FAILURE=import run_installer > "$test_home/process-run.log" 2>&1 || status=$?
+test "$status" -eq 42
 grep -q '^pkill:' "$call_log"
+grep -Fq "open:-g $test_app" "$call_log"
 if wait "$installed_pid" 2>/dev/null; then
     echo 'egasu setup did not stop the installed app process' >&2
     exit 1

@@ -1,0 +1,27 @@
+#!/bin/bash
+#
+# Runtime: Bun (JavaScript/TypeScript)
+
+{{ if ne .chezmoi.os "darwin" }}
+exit 0
+{{ end }}
+
+set -eufo pipefail
+
+# tokscale 예약 제출과 같은 경로에서만 Bun을 확인한다.
+bun_ready() {
+    local PATH="$HOME/.bun/bin:{{ .homebrewPrefix }}/bin:/usr/local/bin:/usr/bin:/bin"
+    command -v bun >/dev/null && command -v bunx >/dev/null
+}
+
+bun_ready && exit 0
+
+echo "[runtime][bun] installing"
+if installer=$(mktemp); then
+    trap 'rm -f "$installer"' EXIT
+    if curl -fsSL https://bun.sh/install -o "$installer" && bash "$installer" && bun_ready; then
+        exit 0
+    fi
+fi
+
+echo "[runtime][warning] Bun installation failed; will retry on next apply" >&2
