@@ -70,27 +70,20 @@ while IFS= read -r source; do
         fi
 
         skill_dir="$destination/$name"
-        if ! git -C "$repo" check-ignore -q -- "$skill_dir/SKILL.md" &&
-            ! git -C "$repo" ls-files --error-unmatch -- "$skill_dir/SKILL.md" >/dev/null 2>&1; then
+        if git -C "$repo" check-ignore -q -- "$skill_dir/SKILL.md"; then
+            skill_entry="$source_dir/SKILL.md"
+        elif git -C "$repo" ls-files --error-unmatch -- "$skill_dir/SKILL.md" >/dev/null 2>&1; then
+            skill_entry="$skill_dir/SKILL.md"
+        else
             echo "[skills-sync][error] SKILL.md is neither ignored nor tracked: $skill_dir" >&2
             exit 1
         fi
-        # Git에서 제외한 다운로드 파일만 정리, 직접 작성한 파일 보존
-        git -C "$repo" clean -fdX -- ".ruler/skills/${name:?}"
-        mkdir -p "$destination/$name"
-        while IFS= read -r -d '' entry; do
-            relative="${entry#"$source_dir/"}"
-            if git -C "$repo" check-ignore -q -- ".ruler/skills/$name/$relative"; then
-                mkdir -p "$(dirname "$destination/$name/$relative")"
-                cp -Rp "$entry" "$destination/$name/$relative"
-            fi
-        done < <(find "$source_dir" \( -type f -o -type l \) -print0)
 
         for override in "$overrides/$name"/*.replace "$overrides/$name"/*.prefix "$overrides/$name"/*.append; do
             [[ -f $override ]] || continue
             filename=${override##*/}
-            target="$skill_dir/${filename%.*}"
-            git -C "$repo" check-ignore -q -- "$target" || continue
+            git -C "$repo" check-ignore -q -- "$skill_dir/${filename%.*}" || continue
+            target="$source_dir/${filename%.*}"
             if [[ -L $target ]]; then
                 echo "[skills-sync][error] override target is a symlink: $target" >&2
                 exit 1
@@ -112,11 +105,29 @@ while IFS= read -r source; do
         done
 
         # Ruler는 직접 추적하는 진입 파일이 심볼릭 링크이면 복사하지 않는다.
-        if [[ -L $skill_dir/SKILL.md || ! -f $skill_dir/SKILL.md || ! -s $skill_dir/SKILL.md ]]; then
+        if [[ -L $skill_entry || ! -f $skill_entry || ! -s $skill_entry ]]; then
             echo "[skills-sync][error] missing or invalid SKILL.md: $skill_dir" >&2
             exit 1
         fi
     done <<< "$entries"
+done <<< "$sources"
+
+# 모든 원본과 변경 파일을 준비한 뒤 Git에서 제외한 파일만 교체한다.
+while IFS= read -r source; do
+    names=$(yq -er '.skills[].name' <<< "$source")
+    while IFS= read -r name; do
+        source_dir="$staging/$name"
+        skill_dir="$destination/$name"
+        git -C "$repo" clean -fdX -- ".ruler/skills/${name:?}"
+        mkdir -p "$skill_dir"
+        while IFS= read -r -d '' entry; do
+            relative="${entry#"$source_dir/"}"
+            if git -C "$repo" check-ignore -q -- "$skill_dir/$relative"; then
+                mkdir -p "$(dirname "$skill_dir/$relative")"
+                cp -Rp "$entry" "$skill_dir/$relative"
+            fi
+        done < <(find "$source_dir" \( -type f -o -type l \) -print0)
+    done <<< "$names"
 
     setup=$(yq -r '.setup // ""' <<< "$source")
     if [[ -n $setup ]]; then

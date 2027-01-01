@@ -233,7 +233,7 @@ mv "$test_root/disconnected" "$remote"
 cp "$test_source/dot_ruler/scripts/skills.yaml" "$manifest"
 run_chezmoi "$test_home" verify --exclude=scripts --refresh-externals=never
 
-# 마지막 원격을 읽지 못하면 앞선 원본의 변경도 홈과 기존 출력에 반영하지 않는다.
+# 마지막 원격을 읽지 못하면 홈과 프로젝트 모두 기존 원본과 출력을 유지한다.
 pstack_remote="$test_root/upstream/cursor-plugins"
 printf 'version 3\n' >> "$pstack_remote/pstack/skills/fixture/SKILL.md"
 git -C "$pstack_remote" commit --quiet -am 'Advance first skill before later fetch fails'
@@ -244,8 +244,12 @@ if run_sync > "$test_root/expected-failure.log" 2>&1; then
     exit 1
 fi
 grep -Fq "$mermaid_remote" "$test_root/expected-failure.log"
-for tool in .skills .agents/skills .claude/skills .kiro/skills; do
-    cmp "$test_root/before/pstack/skills/fixture/SKILL.md" "$test_home/$tool/pstack/skills/fixture/SKILL.md"
+if HOME="$test_home" bash "$project/.ruler/scripts/skills-sync.sh" > "$test_root/project.log" 2>&1; then exit 1; fi
+grep -Fq "$mermaid_remote" "$test_root/project.log"
+for root in "$test_home" "$project"; do
+    for tool in .ruler .agents .claude .kiro; do
+        cmp "$test_root/before/pstack/skills/fixture/SKILL.md" "$root/$tool/skills/pstack/skills/fixture/SKILL.md"
+    done
 done
 mv "$test_root/mermaid-disconnected" "$mermaid_remote"
 
