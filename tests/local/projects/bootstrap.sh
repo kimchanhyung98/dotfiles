@@ -9,7 +9,7 @@ trap 'rm -rf "$test_root"' EXIT
 
 fake_bin="$test_root/bin"
 fixtures="$test_root/fixtures"
-projects="$test_root/projects"
+projects="$test_root/custom projects"
 mkdir -p "$fake_bin" "$fixtures" "$projects/existing/.git" "$projects/conflict"
 printf 'keep\n' > "$projects/existing/marker"
 
@@ -79,6 +79,7 @@ test ! -e "$projects/archived"
 test ! -e "$projects/private"
 grep -Fq '[warning] some repositories were not cloned' "$bootstrap_errors"
 grep -Fq 'destination exists but is not a Git repository' "$bootstrap_errors"
+grep -Fq "retry manually: PROJECTS_ROOT=$(printf '%q' "$projects") projects-bootstrap 'ExampleUser'" "$bootstrap_errors"
 
 dry_run_projects="$test_root/dry-run-projects"
 dry_run_output="$(

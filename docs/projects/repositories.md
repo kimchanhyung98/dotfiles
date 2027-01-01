@@ -11,7 +11,7 @@
 fork는 포함하고, 다음 페이지는 조회하지 않는다.
 
 기본 대상은 `~/Documents/GitHub/<저장소명>`이다.
-`PROJECTS_ROOT` 환경 변수로 준비할 루트를 바꿀 수 있다.
+`PROJECTS_ROOT`로 복제 경로를 바꿨다면 수동 재시도 때도 같은 값을 지정한다.
 
 | 대상 상태 | 동작 |
 |---|---|
@@ -60,6 +60,10 @@ Codespaces에서는 두 단계를 모두 건너뛴다.
 | 충돌 표시 | `diff3` |
 | fetch | 제거된 원격 브랜치 참조 정리 |
 | 공통 제외 | `~/.gitignore_global` |
+
+예약 갱신은 `~/.gitconfig`를 덮어쓴다.
+공통 설정과 겹치지 않는 기기별 설정은 `${XDG_CONFIG_HOME:-$HOME/.config}/git/config`에 둔다.
+셸에서만 `XDG_CONFIG_HOME`을 지정했다면 예약 갱신과 공유할 설정은 기본 경로 `~/.config/git/config`에서도 읽을 수 있게 한다.
 
 macOS 사전 단계와 일반 Ubuntu의 Git 단계는 GitHub SSH host key를 준비한다.
 등록할 키는 스크립트에 지정된 지문과 비교한다. 계정의 개인 SSH 키를 생성하거나 GitHub에 등록하는 작업은 수행하지 않는다.

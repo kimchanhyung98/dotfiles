@@ -5,7 +5,8 @@ set -euo pipefail
 
 readonly GITHUB_API_BASE="${GITHUB_API_BASE:-https://api.github.com}"
 readonly MAX_REPOSITORIES=100
-readonly PROJECTS_ROOT="${PROJECTS_ROOT:-$HOME/Documents/GitHub}"
+readonly DEFAULT_PROJECTS_ROOT="$HOME/Documents/GitHub"
+readonly PROJECTS_ROOT="${PROJECTS_ROOT:-$DEFAULT_PROJECTS_ROOT}"
 readonly USER_AGENT="dotfiles-projects-bootstrap"
 
 dry_run=false
@@ -131,6 +132,13 @@ done <<<"$repositories"
 if [ -s "$clone_errors" ]; then
     echo "[projects-bootstrap][warning] some repositories were not cloned:" >&2
     cat "$clone_errors" >&2
+    if [ "$clone_successes" -gt 0 ] && [ "$dry_run" = false ]; then
+        retry_env=""
+        if [ "$PROJECTS_ROOT" != "$DEFAULT_PROJECTS_ROOT" ]; then
+            printf -v retry_env 'PROJECTS_ROOT=%q ' "$PROJECTS_ROOT"
+        fi
+        echo "[projects-bootstrap] retry manually: ${retry_env}projects-bootstrap '$canonical_name'" >&2
+    fi
 fi
 
 if [ "$clone_attempts" -gt 0 ] && [ "$clone_successes" -eq 0 ]; then

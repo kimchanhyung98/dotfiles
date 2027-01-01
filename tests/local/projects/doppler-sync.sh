@@ -71,6 +71,8 @@ else
 fi
 # 상위 훅의 인덱스가 있어도 각 저장소의 추적 여부를 확인한다.
 GIT_INDEX_FILE="$PWD/matched/.git/index" script "${script_args[@]}" </dev/null >"$root/log" 2>"$root/errors"
+grep -Fq 'download failed: failed' "$root/log"
+grep -Fq 'empty config: empty' "$root/log"
 test "$(cat "$HOME/auth")" = $'me\nlogin\nme'
 printf '%s\n' changed concurrent empty failed matched redirected worktree | \
     diff -u - <(LC_ALL=C sort "$HOME/calls")
@@ -86,4 +88,4 @@ for project in tracked changed empty failed; do
     test ! -e "$project/.env"
 done
 test -z "$(find "$root" -name '.env.tmp.*')"
-if grep -Fq TOKEN=fixture "$root/log" "$root/errors"; then exit 1; fi
+if grep -Eq 'TOKEN=fixture|partial' "$root/log" "$root/errors"; then exit 1; fi

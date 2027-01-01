@@ -28,7 +28,9 @@ bootstrap은 chezmoi가 없으면 `~/.local/bin`에 설치한다.
 설치 중 macOS 시스템 설정과 Dock·Finder가 다시 적용된다.
 Ubuntu에서는 패키지 설치에 관리자 권한이 필요할 수 있다.
 필수 단계 실패 시 전체 설치는 실패 상태로 끝나며, 완료한 작업 전체를 자동으로 되돌리지는 않는다.
-원인을 해결한 뒤 같은 설치 명령을 다시 실행한다.
+로컬 문제를 해결한 뒤에는 같은 설치 명령을 다시 실행한다.
+초기화 후 원격 변경이 필요하면 [운영체제별 수동 갱신 절차](../operations/updates.md#수동-갱신)를 따른다.
+macOS에서 `dotfiles-update` 배포 전에 설치가 중단됐다면 `PATH="$HOME/.local/bin:$PATH" chezmoi update`로 원격 변경을 적용한다.
 
 ## GitHub Codespaces
 
